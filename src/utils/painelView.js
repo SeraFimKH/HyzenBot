@@ -53,7 +53,7 @@ const CATEGORIES = [
     options: [
       { label: "Mercado Pago (Token)", description: "Access Token usado pelo /pix para cobranças reais", value: "pagamento_mp", emoji: "💳" },
       { label: "Modo Teste do Pix", description: "Ativa/desativa cobranças falsas no /pix", value: "teste_pix_toggle", emoji: "🧪" },
-      { label: "Canal de Logs de Pagamento", description: "Onde as confirmações de Pix são registradas", value: "canal_paymentLog", emoji: "💰" },
+      { label: "Canal de Logs de Pagamento", description: "Confirmações de Pix e os pedidos de saque dos afiliados do site", value: "canal_paymentLog", emoji: "💰" },
     ],
   },
   {

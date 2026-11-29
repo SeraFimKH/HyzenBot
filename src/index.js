@@ -7,6 +7,8 @@ import { startGameEventsListener } from "./services/gameEvents.js";
 import { startExpirySweep } from "./services/expirySweep.js";
 import { startPunishmentFeed } from "./services/punishmentFeed.js";
 import { startReportFeed } from "./services/reportFeed.js";
+import { startAffiliatePayouts } from "./services/affiliatePayouts.js";
+import { startAffiliateWithdrawals } from "./services/affiliateWithdrawals.js";
 
 const client = new Client({
   intents: [
@@ -31,6 +33,8 @@ startGameEventsListener(client);
 startExpirySweep(client);
 startPunishmentFeed(client);
 startReportFeed(client);
+startAffiliateWithdrawals(client);
+startAffiliatePayouts(client);
 
 // Sem este listener, o Node derruba o processo inteiro sempre que o discord.js
 // emite 'error' internamente (ex: erro assíncrono não tratado num handler de evento)
