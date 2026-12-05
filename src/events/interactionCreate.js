@@ -27,6 +27,8 @@ import * as betaRegistration from "../interactions/betaRegistration.js";
 import * as preRegistration from "../utils/betaRegistrationViews.js";
 import { PANEL_BUTTON_ID as SUGGESTION_BUTTON_ID, REASON_MODAL_PREFIX, STATUS_BUTTON_PREFIX, SUGGESTION_MODAL_ID } from "../utils/suggestionViews.js";
 import { handleAuthStart, handleAuthCheck } from "../interactions/authButtons.js";
+import * as playerInfo from "../interactions/playerInfo.js";
+import { PAGE_SELECT_PREFIX as PLAYER_INFO_PAGE_PREFIX, REFRESH_PREFIX as PLAYER_INFO_REFRESH_PREFIX } from "../utils/playerInfoViews.js";
 
 async function replyError(interaction, message) {
   const payload = { embeds: [errorEmbed(message)], flags: MessageFlags.Ephemeral };
@@ -85,6 +87,7 @@ export async function execute(interaction) {
       if (customId.startsWith(sayPanel.ID_PREFIX)) return await sayPanel.handleButton(interaction);
       if (customId.startsWith(CLOCK_ADMIN_PREFIX)) return await clockAdmin.handleButton(interaction);
       if (customId.startsWith(CLOCK_PREFIX)) return await clockMember.handleButton(interaction);
+      if (customId.startsWith(PLAYER_INFO_REFRESH_PREFIX)) return await playerInfo.handleRefresh(interaction);
       return;
     }
 
@@ -124,6 +127,7 @@ export async function execute(interaction) {
       if (interaction.customId === sayPanel.COLOR_SELECT_ID) return await sayPanel.handleSelect(interaction);
       if (interaction.customId.startsWith(CLOCK_ADMIN_PREFIX)) return await clockAdmin.handleSelect(interaction);
       if (interaction.customId.startsWith(CLOCK_PREFIX)) return await clockMember.handleSelect(interaction);
+      if (interaction.customId.startsWith(PLAYER_INFO_PAGE_PREFIX)) return await playerInfo.handlePageSelect(interaction);
       // ticket_type_select: o menu antigo, que aparecia só para quem clicava no botão.
       if (interaction.customId === "ticket_open_select" || interaction.customId === "ticket_type_select") return await ticketButtons.handleTypeSelected(interaction);
       if (interaction.customId === "painel_tipoticket_remover") return await painelMenu.handleTipoTicketRemoveSelect(interaction);
