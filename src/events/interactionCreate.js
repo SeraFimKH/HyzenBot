@@ -29,6 +29,8 @@ import { PANEL_BUTTON_ID as SUGGESTION_BUTTON_ID, REASON_MODAL_PREFIX, STATUS_BU
 import { handleAuthStart, handleAuthCheck } from "../interactions/authButtons.js";
 import * as playerInfo from "../interactions/playerInfo.js";
 import { PAGE_SELECT_PREFIX as PLAYER_INFO_PAGE_PREFIX, REFRESH_PREFIX as PLAYER_INFO_REFRESH_PREFIX } from "../utils/playerInfoViews.js";
+import * as voteButtons from "../interactions/voteButtons.js";
+import { INFO_BUTTON_ID as VOTE_INFO_BUTTON_ID } from "../utils/voteViews.js";
 
 async function replyError(interaction, message) {
   const payload = { embeds: [errorEmbed(message)], flags: MessageFlags.Ephemeral };
@@ -88,6 +90,7 @@ export async function execute(interaction) {
       if (customId.startsWith(CLOCK_ADMIN_PREFIX)) return await clockAdmin.handleButton(interaction);
       if (customId.startsWith(CLOCK_PREFIX)) return await clockMember.handleButton(interaction);
       if (customId.startsWith(PLAYER_INFO_REFRESH_PREFIX)) return await playerInfo.handleRefresh(interaction);
+      if (customId === VOTE_INFO_BUTTON_ID) return await voteButtons.handleInfo(interaction);
       return;
     }
 
