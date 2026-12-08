@@ -3,19 +3,25 @@ import { config } from "../config.js";
 import { commandJson } from "../handlers/loadCommands.js";
 import * as stats from "./commands/stats.js";
 import * as guilda from "./commands/guilda.js";
+import * as avisos from "./commands/avisos.js";
 import { handleInteraction } from "./interactions.js";
 import { startServerSweep } from "./serverSweep.js";
+import { startNoticeDelivery } from "./noticeDelivery.js";
+import { startNoticeReminder } from "./noticeReminder.js";
 import { welcome } from "./welcome.js";
 
-// Hyzen Clan: the guilds' bot. A second Discord app with its own token (CLAN_DISCORD_TOKEN), which a guild's owner or a
-// leader adds to the guild's own Discord server from the guild's page on the site (HyzenWeb GuildDiscordController,
-// table hyzen_web_guild_discord). It has /stats and /guilda, and stays only in servers tied to a guild (serverSweep).
-// It runs in this same process with its own client, apart from the Hyzen Network bot: without the token it doesn't
-// start, and if it fails to log in the main bot carries on.
+// Hyzen Clan: the guilds' bot. A second Discord app with its own token (CLAN_DISCORD_TOKEN), which a guild's owner (or
+// its Leaders, when the owner allows) adds to the guild's own Discord server from the guild's page on the site (HyzenWeb
+// GuildDiscordController, table hyzen_web_guild_discord). It has /stats, /guilda and /avisos (the channel for the staff's
+// notices), delivers those notices (noticeDelivery), reminds the owner while there's no notice channel (noticeReminder)
+// and stays only in servers tied to a guild (serverSweep).
+// It runs in this same process with its own client, apart from the Hyzen Network bot (mainClient, which also tries the
+// private messages the clan bot can't send): without the token it doesn't start, and if it fails to log in the main bot
+// carries on.
 
-const COMMANDS = [stats, guilda];
+const COMMANDS = [stats, guilda, avisos];
 
-export async function startClanBot() {
+export async function startClanBot(mainClient) {
   if (!config.clan.token) {
     console.log("[clan] CLAN_DISCORD_TOKEN não definido: o bot Hyzen Clan não vai ligar.");
     return null;
@@ -26,8 +32,10 @@ export async function startClanBot() {
 
   client.once(Events.ClientReady, async (ready) => {
     console.log(`[clan] Hyzen Clan online como ${ready.user.tag} em ${ready.guilds.cache.size} servidor(es).`);
-    await registerCommands(ready).catch((err) => console.error("[clan] Falha ao registrar /stats e /guilda:", err.message));
+    await registerCommands(ready).catch((err) => console.error("[clan] Falha ao registrar os comandos:", err.message));
     startServerSweep(ready);
+    startNoticeDelivery(ready, mainClient);
+    startNoticeReminder(ready, mainClient);
   });
   client.on(Events.InteractionCreate, (interaction) => {
     handleInteraction(interaction).catch((err) => console.error("[clan] Falha numa interação:", err));

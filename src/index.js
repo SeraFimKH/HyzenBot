@@ -40,7 +40,7 @@ startAffiliateWithdrawals(client);
 startAffiliatePayouts(client);
 
 // Hyzen Clan, the guilds' own bot (src/clan): its own client and token, apart from this one.
-const clanClient = await startClanBot();
+const clanClient = await startClanBot(client);
 
 // Sem este listener, o Node derruba o processo inteiro sempre que o discord.js
 // emite 'error' internamente (ex: erro assíncrono não tratado num handler de evento)
