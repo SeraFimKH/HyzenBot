@@ -14,6 +14,7 @@ import { databaseTime } from "../database/databaseClock.js";
 import { baseEmbed } from "../utils/embeds.js";
 import { discordTimestamp } from "../utils/format.js";
 import { punishmentNoticeEmbed } from "../utils/punishmentNotice.js";
+import { asksForProof, followPunishmentPosts, pendingProofField } from "./punishmentProofs.js";
 import { broadcastStaffLog, dmPunishedPlayer, punishmentLogEmbed } from "../utils/staffLog.js";
 
 // Punishments applied in the game (HyzenStaff: /punir, /despunir and its forms) are written straight to Postgres —
@@ -22,6 +23,7 @@ import { broadcastStaffLog, dmPunishedPlayer, punishmentLogEmbed } from "../util
 // seconds and posts them to the same channels, in the same format as /ban, /mute, /warn, /unban and /unmute — and,
 // like those commands, tells the punished player in a Discord DM when their account is linked (/verificar).
 // The bot's own actions are skipped — each command already did all that (see DISCORD_ORIGIN and wasRevokedHere).
+// A ban's post also shows its proof, pending until the staff posts it on the site (punishmentProofs.js).
 
 const SWEEP_INTERVAL_MS = 15_000;
 // A row is only read once it's this old: one written by a transaction that commits late can't be jumped over by
@@ -99,7 +101,9 @@ async function announceApplied(client, names) {
       if (row.expires_at) extraFields.push(expiryField(row.expires_at));
       if (activeWarnings !== null) extraFields.push({ name: "Total ativo", value: `${activeWarnings}`, inline: true });
       extraFields.push(serverField(row.server));
-      await broadcastStaffLog(
+      const proof = asksForProof(row);
+      if (proof) extraFields.push(pendingProofField(row));
+      const messages = await broadcastStaffLog(
         client,
         log.channel,
         punishmentLogEmbed({
@@ -111,6 +115,7 @@ async function announceApplied(client, names) {
           extraFields,
         }),
       );
+      if (proof) followPunishmentPosts(row.id, messages);
 
       await dmPunishedPlayer(
         client,

@@ -10,6 +10,7 @@ import { publishStaffAction } from "../database/redis.js";
 import { discordTimestamp } from "../utils/format.js";
 import { postStaffLog, punishmentLogEmbed, dmPunishedPlayer } from "../utils/staffLog.js";
 import { punishmentNoticeEmbed, untilText } from "../utils/punishmentNotice.js";
+import { PROOF_DEADLINE_HOURS, followPunishmentPosts, pendingProofField, proofPageUrl } from "../services/punishmentProofs.js";
 
 export const data = new SlashCommandBuilder()
   .setName("ban")
@@ -71,7 +72,10 @@ export async function execute(interaction) {
 
   const duracaoTexto = untilText(punishment.expires_at);
 
-  await postStaffLog(
+  // Whoever bans posts the proof on the site within the deadline; the post shows it once it comes.
+  const extraFields = punishment.expires_at ? [{ name: "Expira em", value: discordTimestamp(punishment.expires_at, "F"), inline: true }] : [];
+  extraFields.push(pendingProofField(punishment));
+  const logMessage = await postStaffLog(
     interaction.guild,
     "banLog",
     punishmentLogEmbed({
@@ -80,9 +84,10 @@ export async function execute(interaction) {
       player,
       staffTag: interaction.user.tag,
       reason: motivo,
-      extraFields: punishment.expires_at ? [{ name: "Expira em", value: discordTimestamp(punishment.expires_at, "F"), inline: true }] : [],
+      extraFields,
     }),
   );
+  followPunishmentPosts(punishment.id, [logMessage], interaction.user.id);
 
   await dmPunishedPlayer(
     interaction.client,
@@ -91,6 +96,11 @@ export async function execute(interaction) {
   );
 
   return interaction.editReply({
-    embeds: [successEmbed(`**${player.name}** foi banido ${duracaoTexto}.\n**Motivo:** ${motivo}`)],
+    embeds: [
+      successEmbed(
+        `**${player.name}** foi banido ${duracaoTexto}.\n**Motivo:** ${motivo}\n\n` +
+          `📎 Envie a prova no site em até ${PROOF_DEADLINE_HOURS} horas: [abrir a punição](${proofPageUrl(punishment.id)})`,
+      ),
+    ],
   });
 }

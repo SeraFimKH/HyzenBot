@@ -7,6 +7,7 @@ import { startGameEventsListener } from "./services/gameEvents.js";
 import { startExpirySweep } from "./services/expirySweep.js";
 import { startPunishmentFeed } from "./services/punishmentFeed.js";
 import { startReportFeed } from "./services/reportFeed.js";
+import { startProofFeed } from "./services/punishmentProofs.js";
 import { startAffiliatePayouts } from "./services/affiliatePayouts.js";
 import { startAffiliateWithdrawals } from "./services/affiliateWithdrawals.js";
 
@@ -33,6 +34,7 @@ startGameEventsListener(client);
 startExpirySweep(client);
 startPunishmentFeed(client);
 startReportFeed(client);
+startProofFeed(client);
 startAffiliateWithdrawals(client);
 startAffiliatePayouts(client);
 

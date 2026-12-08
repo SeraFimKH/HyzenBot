@@ -25,9 +25,10 @@ async function sendLog(client, channelId, allowedGuildIds, channelKey, payload) 
   }
 }
 
-// A punishment/win record (/ban, /mute, /warn...) to the server's channel for that category.
+// A punishment/win record (/ban, /mute, /warn...) to the server's channel for that category. Resolves to the message
+// posted, or null (a ban's post is followed until its proof comes, see services/punishmentProofs.js).
 export async function postStaffLog(guild, channelKey, embed) {
-  await postLog(guild.client, guild.id, channelKey, { embeds: [embed] });
+  return postLog(guild.client, guild.id, channelKey, { embeds: [embed] });
 }
 
 export function punishmentLogEmbed({ title, color, player, staffTag, reason, extraFields = [] }) {
@@ -45,8 +46,9 @@ export function punishmentLogEmbed({ title, color, player, staffTag, reason, ext
 // Same as postStaffLog, but for events with no single originating guild (a punishment expiring naturally has
 // no "staff member who did it right now" to scope it to) — posts to every guild that configured the channel. Once per
 // channel: the players' server and the admin server both pointing at the same log channel would post everything twice.
+// Resolves to the messages posted.
 export async function broadcastStaffLog(client, channelKey, embed) {
-  await broadcastLog(client, channelKey, { embeds: [embed] });
+  return broadcastLog(client, channelKey, { embeds: [embed] });
 }
 
 // Any message to every guild's channel for that key, once per channel. Resolves to the messages posted, so a caller
