@@ -26,6 +26,25 @@ export async function getPresence(playerId) {
 // per online player, see getPresence above) — SCAN (not KEYS) so this never blocks Redis even with thousands
 // of players online. Returns null (not 0) on failure so callers can tell "nobody online" apart from
 // "couldn't ask" and word the reply accordingly.
+// Which of these players are online right now (a presence key each), for the Hyzen Clan bot's /guilda. An empty set when
+// Redis can't be asked: they just show without the online mark.
+export async function getOnlinePlayerIds(playerIds) {
+  const online = new Set();
+  if (!playerIds.length) return online;
+  try {
+    if (redis.status === "wait") await redis.connect();
+    const pipeline = redis.pipeline();
+    for (const id of playerIds) pipeline.exists(`hyzen:presence:${id}`);
+    const results = await pipeline.exec();
+    results.forEach(([err, exists], index) => {
+      if (!err && exists === 1) online.add(playerIds[index]);
+    });
+  } catch (err) {
+    console.error("[redis] failed to read who is online", err.message);
+  }
+  return online;
+}
+
 export async function getOnlinePlayerCount() {
   try {
     if (redis.status === "wait") await redis.connect();

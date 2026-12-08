@@ -10,6 +10,7 @@ import { startReportFeed } from "./services/reportFeed.js";
 import { startProofFeed } from "./services/punishmentProofs.js";
 import { startAffiliatePayouts } from "./services/affiliatePayouts.js";
 import { startAffiliateWithdrawals } from "./services/affiliateWithdrawals.js";
+import { startClanBot } from "./clan/index.js";
 
 const client = new Client({
   intents: [
@@ -38,6 +39,9 @@ startProofFeed(client);
 startAffiliateWithdrawals(client);
 startAffiliatePayouts(client);
 
+// Hyzen Clan, the guilds' own bot (src/clan): its own client and token, apart from this one.
+const clanClient = await startClanBot();
+
 // Sem este listener, o Node derruba o processo inteiro sempre que o discord.js
 // emite 'error' internamente (ex: erro assíncrono não tratado num handler de evento)
 // — diferente de unhandledRejection, 'error' sem listener é fatal por padrão no Node.
@@ -52,6 +56,7 @@ process.on("unhandledRejection", (err) => {
 async function shutdown(signal) {
   console.log(`[index] ${signal} recebido, encerrando...`);
   client.destroy();
+  clanClient?.destroy();
   await pool.end();
   process.exit(0);
 }

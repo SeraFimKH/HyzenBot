@@ -16,6 +16,13 @@ export const config = {
   // The network's site (HyzenWeb): the report feed links each report to its page in the site's admin and to its proof.
   siteUrl: (process.env.SITE_URL || "https://hyzen.com.br").replace(/\/+$/, ""),
   mercadoPagoAccessToken: process.env.MERCADOPAGO_ACCESS_TOKEN || null,
+  // Hyzen Clan (src/clan): the guilds' own bot, a second Discord app with its own token, which a guild's owner or a
+  // leader adds to the guild's Discord server from its page on the site. Without the token it doesn't start.
+  // memberLimit only shows in /guilda: the game's limit is HyzenGuild's config.yml member-limit.
+  clan: {
+    token: process.env.CLAN_DISCORD_TOKEN || null,
+    memberLimit: Number(process.env.CLAN_GUILD_MEMBER_LIMIT || 50),
+  },
   openaiApiKey: process.env.OPENAI_API_KEY || null,
   pg: {
     host: process.env.PGHOST || "localhost",
