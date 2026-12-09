@@ -1,4 +1,10 @@
-import "dotenv/config";
+import dotenv from "dotenv";
+
+// .env is written again from the panel's variables on every reinstall (pterodactyl/egg-hyzenbot.json), so a setting
+// that isn't one of them (CLAN_DISCORD_TOKEN) goes in .env.local, which the reinstall leaves alone. .env wins on a
+// name that is in both.
+dotenv.config();
+dotenv.config({ path: ".env.local" });
 
 const required = ["DISCORD_TOKEN", "DISCORD_CLIENT_ID"];
 for (const key of required) {
