@@ -11,8 +11,9 @@ import { startNoticeReminder } from "./noticeReminder.js";
 import { welcome } from "./welcome.js";
 
 // Hyzen Clan: the guilds' bot. A second Discord app with its own token (CLAN_DISCORD_TOKEN), which a guild's owner (or
-// its Leaders, when the owner allows) adds to the guild's own Discord server from the guild's page on the site (HyzenWeb
-// GuildDiscordController, table hyzen_web_guild_discord). It has /stats, /guilda and /avisos (the channel for the staff's
+// its Leaders, when the owner allows) adds to the guild's own Discord server from the guild's page on the site, once the
+// staff approved the guild's request (HyzenWeb GuildDiscordController, table hyzen_web_guild_discord; the answer reaches
+// whoever asked through botRequestReplies). It has /stats, /guilda and /avisos (the channel for the staff's
 // notices), delivers those notices (noticeDelivery), reminds the owner while there's no notice channel (noticeReminder)
 // and stays only in servers tied to a guild (serverSweep).
 // It runs in this same process with its own client, apart from the Hyzen Network bot (mainClient, which also tries the

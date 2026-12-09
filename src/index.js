@@ -11,6 +11,7 @@ import { startProofFeed } from "./services/punishmentProofs.js";
 import { startAffiliatePayouts } from "./services/affiliatePayouts.js";
 import { startAffiliateWithdrawals } from "./services/affiliateWithdrawals.js";
 import { startClanBot } from "./clan/index.js";
+import { startBotRequestReplies } from "./clan/botRequestReplies.js";
 
 const client = new Client({
   intents: [
@@ -41,6 +42,8 @@ startAffiliatePayouts(client);
 
 // Hyzen Clan, the guilds' own bot (src/clan): its own client and token, apart from this one.
 const clanClient = await startClanBot(client);
+// The staff's answer to a guild's request for that bot, in the private of who asked (works even without the clan bot).
+startBotRequestReplies([clanClient, client]);
 
 // Sem este listener, o Node derruba o processo inteiro sempre que o discord.js
 // emite 'error' internamente (ex: erro assíncrono não tratado num handler de evento)

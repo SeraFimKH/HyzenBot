@@ -28,7 +28,7 @@ export async function execute(interaction) {
   const clan = await findGuildByDiscordServer(interaction.guildId);
   if (!clan) {
     return interaction.editReply({
-      embeds: [errorEmbed("Este servidor ainda não é de nenhuma guilda. O dono da guilda coloca o bot pela página da guilda no site.")],
+      embeds: [errorEmbed("Este servidor ainda não é de nenhuma guilda. O dono da guilda pede o bot pela página da guilda no site.")],
     });
   }
 

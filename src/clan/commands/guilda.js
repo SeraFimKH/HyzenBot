@@ -18,7 +18,7 @@ export async function execute(interaction) {
   if (!guild) {
     const message = query
       ? `Nenhuma guilda com o nome ou a tag **${escapeMarkdown(query)}**.`
-      : "Este servidor ainda não é de nenhuma guilda. O dono da guilda coloca o bot pela página da guilda no site.";
+      : "Este servidor ainda não é de nenhuma guilda. O dono da guilda pede o bot pela página da guilda no site.";
     return interaction.editReply({ embeds: [errorEmbed(message)] });
   }
 
