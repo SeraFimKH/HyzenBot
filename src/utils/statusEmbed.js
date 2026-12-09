@@ -71,7 +71,7 @@ export function buildServerInfoEmbed(cfg, status) {
       { name: "\u200b", value: "\u200b", inline: false },
       { name: "👥 Jogadores", value: view.players ? `**${view.players}**` : "—", inline: true },
       { name: "\u200b", value: "\u200b", inline: true },
-      { name: "🕹️ Versão", value: "Bedrock", inline: true },
+      { name: "🕹️ Versão", value: cfg.serverVersions ? `Bedrock ${cfg.serverVersions}` : "Bedrock", inline: true },
     );
 }
 
@@ -138,6 +138,7 @@ export function buildStatusEmbed(cfg, status, iconUrl = null) {
       { name: "📡 IP", value: `\`\`\`${cfg.serverIp}\`\`\``, inline: true },
       { name: "🔌 Porta", value: `\`\`\`${cfg.serverPort || "19132"}\`\`\``, inline: true },
     );
+    if (cfg.serverVersions) embed.addFields({ name: "🕹️ Versões", value: `Bedrock ${cfg.serverVersions}`, inline: true });
   }
   // Com um servidor só, o título já diz tudo.
   if (status.servers.length > 1) {

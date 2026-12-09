@@ -125,6 +125,8 @@ function defaultConfig() {
     clockPanelMessageId: null,
     serverIp: null,
     serverPort: null,
+    // The Minecraft versions that can join, as people read them (e.g. "1.26.60 e 1.26.70"), shown by /ip and the status panel.
+    serverVersions: null,
     statusPanelMessageId: null,
     statusPanelChannelId: null,
     suggestionPanelMessageId: null,

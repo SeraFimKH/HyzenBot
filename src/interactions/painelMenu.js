@@ -442,19 +442,34 @@ async function handleOpenServerIpModal(interaction) {
     .setCustomId("ip")
     .setLabel("IP usado pelo /ip e detector de chat")
     .setStyle(TextInputStyle.Short)
-    .setPlaceholder(cfg.serverIp || "play.hyzennetwork.com")
+    .setPlaceholder("play.hyzennetwork.com")
     .setMaxLength(100)
     .setRequired(true);
+  if (cfg.serverIp) ipInput.setValue(cfg.serverIp);
 
   const portInput = new TextInputBuilder()
     .setCustomId("porta")
     .setLabel("Porta (deixe vazio para não mostrar)")
     .setStyle(TextInputStyle.Short)
-    .setPlaceholder(cfg.serverPort ? String(cfg.serverPort) : "19132")
+    .setPlaceholder("19132")
     .setMaxLength(5)
     .setRequired(false);
+  if (cfg.serverPort) portInput.setValue(String(cfg.serverPort));
 
-  modal.addComponents(new ActionRowBuilder().addComponents(ipInput), new ActionRowBuilder().addComponents(portInput));
+  const versionsInput = new TextInputBuilder()
+    .setCustomId("versoes")
+    .setLabel("Versões do Minecraft aceitas")
+    .setStyle(TextInputStyle.Short)
+    .setPlaceholder("Ex.: 1.26.60 e 1.26.70")
+    .setMaxLength(60)
+    .setRequired(false);
+  if (cfg.serverVersions) versionsInput.setValue(cfg.serverVersions);
+
+  modal.addComponents(
+    new ActionRowBuilder().addComponents(ipInput),
+    new ActionRowBuilder().addComponents(portInput),
+    new ActionRowBuilder().addComponents(versionsInput),
+  );
 
   await interaction.showModal(modal);
 }
@@ -462,6 +477,7 @@ async function handleOpenServerIpModal(interaction) {
 export async function handleServerIpModalSubmit(interaction) {
   const ip = interaction.fields.getTextInputValue("ip").trim();
   const portaRaw = interaction.fields.getTextInputValue("porta").trim();
+  const versoes = interaction.fields.getTextInputValue("versoes").trim();
 
   if (!ip) {
     return interaction.reply({
@@ -485,9 +501,10 @@ export async function handleServerIpModalSubmit(interaction) {
   const cfg = updateGuildConfig(interaction.guildId, (c) => {
     c.serverIp = ip;
     c.serverPort = porta;
+    c.serverVersions = versoes || null;
   });
 
-  const enderecoTexto = porta ? `${ip}:${porta}` : ip;
+  const enderecoTexto = `${porta ? `${ip}:${porta}` : ip}${versoes ? ` (versões ${versoes})` : ""}`;
 
   if (interaction.isFromMessage()) {
     return interaction.update(buildMainPanel(cfg, interaction));
