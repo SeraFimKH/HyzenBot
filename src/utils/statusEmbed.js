@@ -12,6 +12,14 @@ const STATE_VIEW = {
 
 const BAR_SEGMENTS = 20;
 
+// Versões que a rede aceita (HyzenMultiVersion nos servidores e HyzenMultiVersionProxy no proxy). Aparece no /ip e no
+// status quando o campo "Versões do Minecraft aceitas" do /painel está vazio; escrever algo lá troca este texto.
+export const DEFAULT_SERVER_VERSIONS = "1.26.60, 1.26.70 e Preview 27.0";
+
+function versionsText(cfg) {
+  return `Bedrock ${cfg.serverVersions || DEFAULT_SERVER_VERSIONS}`;
+}
+
 export const MODE_VIEW = {
   [StatusMode.AUTO]: { emoji: "🤖", label: "Automático", description: "O bot detecta sozinho se o servidor está online ou offline." },
   [StatusMode.ONLINE]: { emoji: "🟢", label: "Online", description: "Mostra online sempre, sem detectar." },
@@ -71,7 +79,7 @@ export function buildServerInfoEmbed(cfg, status) {
       { name: "\u200b", value: "\u200b", inline: false },
       { name: "👥 Jogadores", value: view.players ? `**${view.players}**` : "—", inline: true },
       { name: "\u200b", value: "\u200b", inline: true },
-      { name: "🕹️ Versão", value: cfg.serverVersions ? `Bedrock ${cfg.serverVersions}` : "Bedrock", inline: true },
+      { name: "🕹️ Versão", value: versionsText(cfg), inline: true },
     );
 }
 
@@ -138,7 +146,7 @@ export function buildStatusEmbed(cfg, status, iconUrl = null) {
       { name: "📡 IP", value: `\`\`\`${cfg.serverIp}\`\`\``, inline: true },
       { name: "🔌 Porta", value: `\`\`\`${cfg.serverPort || "19132"}\`\`\``, inline: true },
     );
-    if (cfg.serverVersions) embed.addFields({ name: "🕹️ Versões", value: `Bedrock ${cfg.serverVersions}`, inline: true });
+    embed.addFields({ name: "🕹️ Versões", value: versionsText(cfg), inline: true });
   }
   // Com um servidor só, o título já diz tudo.
   if (status.servers.length > 1) {

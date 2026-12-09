@@ -31,6 +31,7 @@ import { handleOpenAiKeyModal, handleOpenAiContextModal, buildAiToggleView } fro
 import { handleOpenTextModal } from "./textConfig.js";
 import { buildStatusModeView } from "./statusConfig.js";
 import { refreshServerStatus } from "../services/serverStatus.js";
+import { DEFAULT_SERVER_VERSIONS } from "../utils/statusEmbed.js";
 import { betaRoleProblem, setBetaRole } from "../services/betaRole.js";
 import { publishClockPanel } from "../services/clock.js";
 import { openConfigModal as openClockConfigModal } from "./clockAdmin.js";
@@ -460,7 +461,7 @@ async function handleOpenServerIpModal(interaction) {
     .setCustomId("versoes")
     .setLabel("Versões do Minecraft aceitas")
     .setStyle(TextInputStyle.Short)
-    .setPlaceholder("Ex.: 1.26.60 e 1.26.70")
+    .setPlaceholder(`Vazio mostra: ${DEFAULT_SERVER_VERSIONS}`)
     .setMaxLength(60)
     .setRequired(false);
   if (cfg.serverVersions) versionsInput.setValue(cfg.serverVersions);
