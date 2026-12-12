@@ -1,5 +1,6 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, escapeMarkdown, StringSelectMenuBuilder } from "discord.js";
 import { config } from "../config.js";
+import { ANTICHEAT_STAFF, isAntiCheatPunishment } from "./anticheatPunishments.js";
 import { baseEmbed } from "./embeds.js";
 import { discordTimestamp, formatDuration } from "./format.js";
 import { colorForLevel, levelProgressLine } from "./levelDisplay.js";
@@ -32,6 +33,12 @@ const GUILD_ROLES = { OWNER: "Dono", OFFICER: "Oficial", MEMBER: "Membro", RECRU
 const INVESTIGATIONS = { FREEZE: "Congelado (freeze)", KBTEST: "Teste de knockback" };
 const ACCOUNT_ACTIONS = { RESET: "Conta zerada", TRANSFER: "Conta transferida" };
 const PUNISHMENT_LABELS = { BAN: "Ban", TEMPBAN: "Ban temporário", MUTE: "Mute", TEMPMUTE: "Mute temporário", KICK: "Kick", WARN: "Advertência" };
+
+// Who punished when there's no staff member's name on the row.
+function punisherWithoutName(punishment) {
+  if (punishment.server === "Discord") return "Discord";
+  return isAntiCheatPunishment(punishment) ? ANTICHEAT_STAFF : "Console";
+}
 
 export function pageOf(value) {
   return PAGES.find((page) => page.value === value) ?? PAGES[0];
@@ -341,7 +348,7 @@ function punishmentsPage(player, { discipline, punishments }, embed) {
   );
 
   const history = discipline.history.map((p) => {
-    const by = p.staff_name ? clean(p.staff_name) : p.server === "Discord" ? "Discord" : "Console";
+    const by = p.staff_name ? clean(p.staff_name) : punisherWithoutName(p);
     const until = p.expires_at ? ` · até ${at(p.expires_at, "d")}` : "";
     const revoked = p.revoked_at ? ` · ~~revogado~~ por ${clean(p.revoked_by_name || "?")}` : "";
     return `\`${PUNISHMENT_LABELS[p.type] ?? p.type}\` ${at(p.created_at, "d")} por **${by}**${until}${revoked}\n  ${clean(p.reason)}`;

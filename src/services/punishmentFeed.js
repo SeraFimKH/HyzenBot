@@ -12,6 +12,7 @@ import {
 } from "../database/punishments.js";
 import { findIpBansAfter, findRevokedIpBans, latestIpBanId } from "../database/ipBans.js";
 import { databaseTime } from "../database/databaseClock.js";
+import { ANTICHEAT_STAFF, isAntiCheatPunishment } from "../utils/anticheatPunishments.js";
 import { baseEmbed } from "../utils/embeds.js";
 import { discordTimestamp } from "../utils/format.js";
 import { punishmentNoticeEmbed } from "../utils/punishmentNotice.js";
@@ -25,7 +26,8 @@ import { broadcastLog, broadcastStaffLog, dmPunishedPlayer, punishmentLogEmbed }
 // like those commands, tells the punished player in a Discord DM when their account is linked (/verificar).
 // The bot's own actions are skipped — each command already did all that (see DISCORD_ORIGIN and wasRevokedHere).
 // A ban's post also shows its proof, pending until the staff posts it on the site (punishmentProofs.js). A ban the
-// game's anticheat gave on its own carries the anticheat's picture instead (database/anticheatProofs.js).
+// game's anticheat gave on its own carries the anticheat's picture instead (database/anticheatProofs.js), and its name
+// as the staff member (utils/anticheatPunishments.js).
 
 const SWEEP_INTERVAL_MS = 15_000;
 // A row is only read once it's this old: one written by a transaction that commits late can't be jumped over by
@@ -96,7 +98,7 @@ async function announceApplied(client, names) {
     if (!log || row.server === DISCORD_ORIGIN) continue;
 
     await safely(`${row.type} #${row.id}`, async () => {
-      const staff = await staffNameOf(row.staff_id, names);
+      const staff = isAntiCheatPunishment(row) ? ANTICHEAT_STAFF : await staffNameOf(row.staff_id, names);
       const reason = reasonOf(row);
       const activeWarnings = row.type === PunishmentType.WARN ? await countActiveWarnings(row.player_id) : null;
 

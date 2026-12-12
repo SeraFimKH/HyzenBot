@@ -205,7 +205,7 @@ export async function findDiscipline(playerId, historyLimit = 10) {
   const [counts, history, reports, lastReports, investigations] = await Promise.all([
     rows(`SELECT type, COUNT(*) AS n FROM hyzen_punishments WHERE player_id = $1 GROUP BY type`, [playerId]),
     rows(
-      `SELECT p.type, p.reason, p.server, p.created_at, p.expires_at, p.revoked_at,
+      `SELECT p.type, p.reason, p.staff_id, p.server, p.created_at, p.expires_at, p.revoked_at,
               s.name AS staff_name, r.name AS revoked_by_name
        FROM hyzen_punishments p
        LEFT JOIN hyzen_players s ON s.id = p.staff_id
