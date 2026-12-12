@@ -1,3 +1,4 @@
+import { findAntiCheatProof } from "../database/anticheatProofs.js";
 import { JsonStore } from "../database/jsonStore.js";
 import { findPlayerById } from "../database/players.js";
 import {
@@ -15,7 +16,7 @@ import { baseEmbed } from "../utils/embeds.js";
 import { discordTimestamp } from "../utils/format.js";
 import { punishmentNoticeEmbed } from "../utils/punishmentNotice.js";
 import { asksForProof, followPunishmentPosts, pendingProofField } from "./punishmentProofs.js";
-import { broadcastStaffLog, dmPunishedPlayer, punishmentLogEmbed } from "../utils/staffLog.js";
+import { broadcastLog, broadcastStaffLog, dmPunishedPlayer, punishmentLogEmbed } from "../utils/staffLog.js";
 
 // Punishments applied in the game (HyzenStaff: /punir, /despunir and its forms) are written straight to Postgres —
 // nothing ever told this bot about them, so the ban/mute/warn log channels only ever showed what was done through
@@ -23,7 +24,8 @@ import { broadcastStaffLog, dmPunishedPlayer, punishmentLogEmbed } from "../util
 // seconds and posts them to the same channels, in the same format as /ban, /mute, /warn, /unban and /unmute — and,
 // like those commands, tells the punished player in a Discord DM when their account is linked (/verificar).
 // The bot's own actions are skipped — each command already did all that (see DISCORD_ORIGIN and wasRevokedHere).
-// A ban's post also shows its proof, pending until the staff posts it on the site (punishmentProofs.js).
+// A ban's post also shows its proof, pending until the staff posts it on the site (punishmentProofs.js). A ban the
+// game's anticheat gave on its own carries the anticheat's picture instead (database/anticheatProofs.js).
 
 const SWEEP_INTERVAL_MS = 15_000;
 // A row is only read once it's this old: one written by a transaction that commits late can't be jumped over by
@@ -34,6 +36,7 @@ const STALE_HOURS = 6;
 const BATCH_SIZE = 25;
 
 const REVOKED_COLOR = 0x57f287;
+const ANTICHEAT_PROOF_FILE = "prova-anticheat.png";
 
 const APPLIED_LOGS = {
   [PunishmentType.BAN]: { channel: "banLog", title: "🔨 Banimento", color: 0xed4245 },
@@ -103,18 +106,27 @@ async function announceApplied(client, names) {
       extraFields.push(serverField(row.server));
       const proof = asksForProof(row);
       if (proof) extraFields.push(pendingProofField(row));
-      const messages = await broadcastStaffLog(
-        client,
-        log.channel,
-        punishmentLogEmbed({
-          title: log.title,
-          color: log.color,
-          player: { name: await nameOf(row.player_id, names) },
-          staffTag: staff,
-          reason,
-          extraFields,
-        }),
-      );
+      // The anticheat's own ban (no staff member): its picture, saved just before the ban, is the proof.
+      const autoProof = isBan(row) && row.staff_id === null ? await findAntiCheatProof(row.player_id, row.created_at) : null;
+      if (autoProof) extraFields.push({ name: "Prova", value: "🖼️ Gerada pelo anticheat (imagem abaixo)" });
+      const embed = punishmentLogEmbed({
+        title: log.title,
+        color: log.color,
+        player: { name: await nameOf(row.player_id, names) },
+        staffTag: staff,
+        reason,
+        extraFields,
+      });
+      let messages;
+      if (autoProof) {
+        embed.setImage(`attachment://${ANTICHEAT_PROOF_FILE}`);
+        messages = await broadcastLog(client, log.channel, {
+          embeds: [embed],
+          files: [{ attachment: autoProof.image, name: ANTICHEAT_PROOF_FILE }],
+        });
+      } else {
+        messages = await broadcastStaffLog(client, log.channel, embed);
+      }
       if (proof) followPunishmentPosts(row.id, messages);
 
       await dmPunishedPlayer(
@@ -124,6 +136,10 @@ async function announceApplied(client, names) {
       );
     });
   }
+}
+
+function isBan(row) {
+  return row.type === PunishmentType.BAN || row.type === PunishmentType.TEMPBAN;
 }
 
 async function announceIpBans(client, names) {
