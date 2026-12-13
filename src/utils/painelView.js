@@ -129,6 +129,7 @@ const CATEGORIES = [
     options: [
       { label: "Definir Status do Servidor", description: "Automático, online, manutenção ou offline", value: "status_definir", emoji: "🚦" },
       { label: "Canal do Painel de Status", description: "Onde o bot mantém o status e os jogadores online sempre atualizados", value: "canal_status", emoji: "📊" },
+      { label: "Manutenção por Servidor", description: "Fecha só um servidor (ex: o BedWars) sem fechar a rede inteira", value: "manutencao_servidores", emoji: "🛠️" },
       { label: "Entrada dos Beta Testers", description: "Libera ou bloqueia, na manutenção, quem tem a tag de beta no jogo", value: "beta_acesso", emoji: "🧪" },
       { label: "Ver beta testers", description: "Quem tem a tag, quem foi aprovado e os pedidos aguardando", value: "beta_lista", emoji: "📋" },
       { label: "Cargo de Beta Tester", description: "Dado no Discord a quem é beta tester no jogo", value: "cargo_beta", emoji: "🧪" },

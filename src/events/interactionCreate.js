@@ -22,6 +22,8 @@ import * as suggestionConfig from "../interactions/suggestionConfig.js";
 import * as supportConfig from "../interactions/supportConfig.js";
 import * as adminGuildConfig from "../interactions/adminGuildConfig.js";
 import * as betaConfig from "../interactions/betaConfig.js";
+import * as serverMaintenanceConfig from "../interactions/serverMaintenanceConfig.js";
+import * as serverMaintenanceViews from "../utils/serverMaintenanceViews.js";
 import { BETA_CLOSE_BUTTON_ID, BETA_OPEN_BUTTON_ID } from "../utils/betaViews.js";
 import * as betaRegistration from "../interactions/betaRegistration.js";
 import * as preRegistration from "../utils/betaRegistrationViews.js";
@@ -80,6 +82,7 @@ export async function execute(interaction) {
       if (customId === adminGuildConfig.ADMIN_GUILD_UNLINK_ID) return await adminGuildConfig.handleAdminGuildUnlink(interaction);
       if (customId.startsWith(adminGuildConfig.REMOTE_PAGE_PREFIX)) return await adminGuildConfig.handleRemoteChannelPage(interaction);
       if (customId === BETA_OPEN_BUTTON_ID || customId === BETA_CLOSE_BUTTON_ID) return await betaConfig.handleBetaAccessButton(interaction);
+      if (customId === serverMaintenanceViews.OTHER_BUTTON_ID) return await serverMaintenanceConfig.handleOtherButton(interaction);
       if (customId === preRegistration.PANEL_BUTTON_ID) return await betaRegistration.handleOpen(interaction);
       if (customId.startsWith(preRegistration.APPROVE_PREFIX)) return await betaRegistration.handleApprove(interaction);
       if (customId.startsWith(preRegistration.REJECT_PREFIX)) return await betaRegistration.handleReject(interaction);
@@ -114,6 +117,8 @@ export async function execute(interaction) {
       if (interaction.customId === "ai_context_modal") return await aiConfig.handleAiContextModalSubmit(interaction);
       if (interaction.customId.startsWith("text_edit_modal:")) return await textConfig.handleTextModalSubmit(interaction);
       if (interaction.customId.startsWith("status_reason_modal:")) return await statusConfig.handleStatusReasonModalSubmit(interaction);
+      if (interaction.customId.startsWith(serverMaintenanceViews.ON_MODAL_PREFIX)) return await serverMaintenanceConfig.handleOnModal(interaction);
+      if (interaction.customId === serverMaintenanceViews.OTHER_MODAL_ID) return await serverMaintenanceConfig.handleOtherModal(interaction);
       if (interaction.customId.startsWith("ticket_modal:")) return await ticketButtons.handleTicketModalSubmit(interaction);
       if (interaction.customId === SUGGESTION_MODAL_ID) return await suggestionButtons.handleSuggestionModalSubmit(interaction);
       if (interaction.customId.startsWith(REASON_MODAL_PREFIX)) return await suggestionButtons.handleReasonModalSubmit(interaction);
@@ -128,6 +133,7 @@ export async function execute(interaction) {
       if (interaction.customId === "painel_categoria") return await painelMenu.handleCategorySelect(interaction);
       if (interaction.customId === "painel_menu") return await painelMenu.handleMenuSelect(interaction);
       if (interaction.customId === sayPanel.COLOR_SELECT_ID) return await sayPanel.handleSelect(interaction);
+      if (interaction.customId === serverMaintenanceViews.SELECT_ID) return await serverMaintenanceConfig.handleSelect(interaction);
       if (interaction.customId.startsWith(CLOCK_ADMIN_PREFIX)) return await clockAdmin.handleSelect(interaction);
       if (interaction.customId.startsWith(CLOCK_PREFIX)) return await clockMember.handleSelect(interaction);
       if (interaction.customId.startsWith(PLAYER_INFO_PAGE_PREFIX)) return await playerInfo.handlePageSelect(interaction);

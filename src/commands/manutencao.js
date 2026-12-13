@@ -3,15 +3,20 @@ import { getGuildConfig } from "../database/guildConfig.js";
 import { getNetworkStatus, isBetaAccessOpen, setBetaAccessOpen, StatusTableMissingError } from "../database/networkStatus.js";
 import { allowPlayer, disallowPlayer, findKnownPlayerName, listAllowedPlayers, MAX_NAME_LENGTH } from "../database/maintenanceAllowlist.js";
 import { accessChangedText, accessLabel, BETA_TABLE_MISSING, buildBetaAccessEmbed } from "../utils/betaViews.js";
+import { clearServerMaintenance, MAX_SERVER_REASON_LENGTH, SERVER_NAME_PATTERN, setServerMaintenance } from "../database/serverMaintenance.js";
+import { buildView as buildServerMaintenanceView, offText, onText } from "../interactions/serverMaintenanceConfig.js";
+import { badServerNameEmbed, TABLE_MISSING as SERVER_TABLE_MISSING } from "../utils/serverMaintenanceViews.js";
 import { baseEmbed, errorEmbed, successEmbed } from "../utils/embeds.js";
 import { isAdmin } from "../utils/permissions.js";
 
 // Os jogadores que podem entrar no servidor durante a manutenção, além da equipe (quem tem
 // hyzencore.maintenance.bypass): um testador, um criador de conteúdo. A mesma lista do /manutencao do jogo.
 // /manutencao beta: os beta testers (quem tem a tag de beta no jogo) entram ou não — a mesma chave do /manutencao beta do jogo.
+// /manutencao servidor e /manutencao servidores: um servidor só em manutenção (ex: o BedWars), sem fechar a rede inteira — o
+// mesmo que /manutencao servidor no jogo e o /painel → Servidor do Jogo → Manutenção por Servidor.
 export const data = new SlashCommandBuilder()
   .setName("manutencao")
-  .setDescription("Jogadores liberados para entrar no servidor durante a manutenção (administradores).")
+  .setDescription("Manutenção: liberados, beta testers e manutenção de um servidor só (administradores).")
   .addSubcommand((sub) =>
     sub
       .setName("adicionar")
@@ -35,7 +40,24 @@ export const data = new SlashCommandBuilder()
           .setDescription("Liberar ou bloquear a entrada dos beta testers")
           .addChoices({ name: "🔓 Liberar", value: "liberar" }, { name: "🔒 Bloquear", value: "bloquear" }),
       ),
-  );
+  )
+  .addSubcommand((sub) =>
+    sub
+      .setName("servidor")
+      .setDescription("Coloca um servidor só em manutenção, ou tira (quem estava nele vai para o lobby).")
+      .addStringOption((opt) => opt.setName("nome").setDescription("O nome do servidor no proxy (lobby, bedwars...)").setRequired(true).setMaxLength(32))
+      .addStringOption((opt) =>
+        opt
+          .setName("estado")
+          .setDescription("Colocar ou tirar da manutenção")
+          .setRequired(true)
+          .addChoices({ name: "🛠️ Colocar em manutenção", value: "ligar" }, { name: "🟢 Tirar da manutenção", value: "desligar" }),
+      )
+      .addStringOption((opt) =>
+        opt.setName("motivo").setDescription("Aparece para quem tenta entrar nele").setRequired(false).setMaxLength(MAX_SERVER_REASON_LENGTH),
+      ),
+  )
+  .addSubcommand((sub) => sub.setName("servidores").setDescription("Mostra os servidores e quais estão em manutenção, para ligar ou desligar."));
 
 export async function execute(interaction) {
   const cfg = getGuildConfig(interaction.guildId);
@@ -48,6 +70,8 @@ export async function execute(interaction) {
     const sub = interaction.options.getSubcommand();
     if (sub === "lista") return await showList(interaction, cfg);
     if (sub === "beta") return await betaAccess(interaction, cfg);
+    if (sub === "servidores") return await interaction.editReply(await buildServerMaintenanceView(interaction, { panel: false }));
+    if (sub === "servidor") return await serverMaintenance(interaction);
 
     const typed = interaction.options.getString("jogador", true).trim();
     if (!typed) return interaction.editReply({ embeds: [errorEmbed("Informe o nome do jogador.")] });
@@ -70,15 +94,30 @@ export async function execute(interaction) {
     });
   } catch (err) {
     if (err instanceof StatusTableMissingError) {
+      const sub = interaction.options.getSubcommand();
       const missing =
-        interaction.options.getSubcommand() === "beta"
+        sub === "beta"
           ? BETA_TABLE_MISSING
+          : sub === "servidor"
+            ? SERVER_TABLE_MISSING
           : "O banco ainda não tem a lista da manutenção. Ela é criada pelo **HyzenCore** atualizado quando o servidor liga — atualize o plugin, ligue o servidor uma vez e tente de novo.";
       return interaction.editReply({ embeds: [errorEmbed(missing)] });
     }
     console.error("[manutencao] failed", err);
     return interaction.editReply({ embeds: [errorEmbed("Não consegui acessar a lista no banco de dados. Tente de novo em instantes.")] });
   }
+}
+
+async function serverMaintenance(interaction) {
+  const name = interaction.options.getString("nome", true).trim();
+  if (!SERVER_NAME_PATTERN.test(name)) return interaction.editReply({ embeds: [badServerNameEmbed()] });
+  if (interaction.options.getString("estado", true) === "desligar") {
+    const removed = await clearServerMaintenance(name);
+    return interaction.editReply({ embeds: [removed ? successEmbed(offText(name)) : errorEmbed(`**${name}** não estava em manutenção.`)] });
+  }
+  const reason = interaction.options.getString("motivo")?.trim() || null;
+  const inserted = await setServerMaintenance(name, reason, interaction.user.tag);
+  return interaction.editReply({ embeds: [successEmbed(onText(name, reason, inserted))] });
 }
 
 // Sem estado: como está. Com: muda (e diz se já estava assim).

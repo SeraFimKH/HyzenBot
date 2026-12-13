@@ -39,6 +39,7 @@ import { handleOpenSuggestionConfigModal, publishSuggestionPanel } from "./sugge
 import { handleSupportMenu, MENU_PREFIX as SUPPORT_MENU_PREFIX } from "./supportConfig.js";
 import { buildAdminGuildView, buildLogChannelView } from "./adminGuildConfig.js";
 import { handleBetaMenu, MENU_VALUES as BETA_MENU_VALUES } from "./betaConfig.js";
+import { handleMenu as handleServerMaintenanceMenu, MENU_VALUE as SERVER_MAINTENANCE_MENU_VALUE } from "./serverMaintenanceConfig.js";
 import { isLogChannelKey } from "../utils/linkedGuilds.js";
 import { publishBetaRegistrationPanel } from "../services/betaRegistrationPanel.js";
 
@@ -534,6 +535,10 @@ export async function handleMenuSelect(interaction) {
 
   if (BETA_MENU_VALUES.includes(value)) {
     return handleBetaMenu(interaction, value);
+  }
+
+  if (value === SERVER_MAINTENANCE_MENU_VALUE) {
+    return handleServerMaintenanceMenu(interaction);
   }
 
   if (value === "ponto_config") {
