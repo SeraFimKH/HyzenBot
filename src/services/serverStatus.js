@@ -3,13 +3,21 @@ import Redis from "ioredis";
 import { config } from "../config.js";
 import { JsonStore } from "../database/jsonStore.js";
 import { getGuildConfig, updateGuildConfig } from "../database/guildConfig.js";
-import { getNetworkStatus, isNetworkStatusFresh, setNetworkStatus, StatusMode } from "../database/networkStatus.js";
+import { getCachedNetworkStatus, getNetworkStatus, isNetworkStatusFresh, setNetworkStatus, StatusMode } from "../database/networkStatus.js";
 import { getServerHeartbeats } from "../database/redis.js";
 import { pingBedrock } from "../utils/bedrockPing.js";
 import { resolveStatus, ServerState } from "../utils/serverState.js";
 import { buildStatusEmbed, describeState } from "../utils/statusEmbed.js";
+import { withTimeout } from "../utils/timeout.js";
 
 const POLL_INTERVAL_MS = 15_000;
+// Each read the status needs (the database, Redis) gets this long; after that the last known value is used and the
+// slow read logged. Before this, one answer that never came froze the status for good: every later refresh, and
+// every /status-definir waiting for one, waited on it too.
+const READ_TIMEOUT_MS = 8_000;
+// The status panel of one Discord server gets this long to be edited before the next one goes; the panels are edited
+// in the background, so neither the status nor a command waits for Discord.
+const PANEL_TIMEOUT_MS = 20_000;
 // The panel is edited when something in it changed, and at least this often so its "updated" time stays fresh.
 const PANEL_REFRESH_MS = 60_000;
 // In automatic mode the server only counts as offline (or the status as unavailable) after this many polls in a
@@ -37,6 +45,9 @@ let missedPolls = 0;
 let lastPresence = null;
 let redisWasDown = false;
 const panels = new Map(); // guildId -> { signature, editedAt, error }
+const panelsEditing = new Set(); // guildIds whose panel edit is still waiting on Discord
+let panelRound = null;
+let panelNext = null;
 
 // The last status computed, or null before the first poll finished.
 export function getServerStatus() {
@@ -145,7 +156,10 @@ export function refreshServerStatus(client) {
 }
 
 async function refresh(client) {
-  const [network, heartbeats] = await Promise.all([getNetworkStatus(), getServerHeartbeats()]);
+  const [network, heartbeats] = await Promise.all([
+    withTimeout(getNetworkStatus(), READ_TIMEOUT_MS, getCachedNetworkStatus(), () => logSlow("o banco (hyzen_network_status)")),
+    withTimeout(getServerHeartbeats(), READ_TIMEOUT_MS, null, () => logSlow("o Redis (batimento dos servidores)")),
+  ]);
   logRedisState(heartbeats === null);
 
   // A maintenance that ended takes its progress with it, so the next one starts from zero. Only on a read that
@@ -187,11 +201,39 @@ async function refresh(client) {
 
   if (client.isReady()) {
     updatePresence(client, current);
-    for (const guild of client.guilds.cache.values()) {
-      await updatePanel(guild, current);
-    }
+    showOnPanels(client, current);
   }
   return current;
+}
+
+function logSlow(what) {
+  console.error(`[serverStatus] ${what} não respondeu em ${READ_TIMEOUT_MS / 1000}s; o status segue com o último valor conhecido.`);
+}
+
+// The panels are edited in the background, one round at a time: a status that arrives during a round is shown in the
+// next one (only the newest). A panel still waiting on Discord from an earlier round is skipped, not asked again, so
+// a stuck one doesn't pile up edits nor hold the other servers' panels.
+function showOnPanels(client, status) {
+  panelNext = status;
+  if (panelRound) return;
+  panelRound = (async () => {
+    while (panelNext) {
+      const next = panelNext;
+      panelNext = null;
+      for (const guild of client.guilds.cache.values()) {
+        if (panelsEditing.has(guild.id)) continue;
+        panelsEditing.add(guild.id);
+        const editing = updatePanel(guild, next)
+          .catch((err) => console.error(`[serverStatus] failed to update the status panel in guild ${guild.id}: ${err.message}`))
+          .finally(() => panelsEditing.delete(guild.id));
+        await withTimeout(editing, PANEL_TIMEOUT_MS, undefined, () =>
+          console.error(`[serverStatus] o painel de status em ${guild.name} está esperando o Discord há mais de ${PANEL_TIMEOUT_MS / 1000}s; os outros seguem sem ele.`),
+        );
+      }
+    }
+  })().finally(() => {
+    panelRound = null;
+  });
 }
 
 function logRedisState(down) {

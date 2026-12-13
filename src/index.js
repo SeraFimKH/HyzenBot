@@ -24,6 +24,12 @@ const client = new Client({
   partials: [Partials.Channel],
 });
 
+// A Discord call held back by a rate limit for a while is logged, so a slow panel or command can be traced to it.
+client.rest.on("rateLimited", (info) => {
+  if (info.timeToReset < 5_000) return;
+  console.warn(`[rest] esperando o limite do Discord: ${info.method} ${info.route} por ${Math.round(info.timeToReset / 1000)}s${info.global ? " (global)" : ""}`);
+});
+
 await loadCommands(client);
 await loadEvents(client);
 
