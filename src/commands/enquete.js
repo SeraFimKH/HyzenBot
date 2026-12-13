@@ -10,12 +10,15 @@ import {
   ANSWER_INPUT_MAX_LENGTH,
   DEFAULT_DURATION_HOURS,
   DURATION_CHOICES,
+  LONG_TEXT_QUESTION,
   MAX_ANSWERS,
+  QUESTION_INPUT_MAX_LENGTH,
   QUESTION_MAX_LENGTH,
   answerProblem,
   buildDiscordPoll,
   durationLabel,
   parseAnswer,
+  splitQuestion,
 } from "../utils/discordPoll.js";
 
 // /enquete criar publica uma enquete do Discord (barras, porcentagem e "Votação encerrada" do próprio Discord).
@@ -30,7 +33,11 @@ function buildCreateSubcommand(sub) {
     .setName("criar")
     .setDescription("Publica uma enquete do Discord neste canal, com até 10 opções.")
     .addStringOption((opt) =>
-      opt.setName("pergunta").setDescription("Pergunta da enquete").setRequired(true).setMaxLength(QUESTION_MAX_LENGTH),
+      opt
+        .setName("pergunta")
+        .setDescription(`Pergunta da enquete (passando de ${QUESTION_MAX_LENGTH} letras, o texto vai em cima da enquete)`)
+        .setRequired(true)
+        .setMaxLength(QUESTION_INPUT_MAX_LENGTH),
     );
   for (let n = 1; n <= MAX_ANSWERS; n++) {
     const description = n === 1 ? "Opção 1 (pode começar com um emoji, ex.: ✅ Gostei da ideia)" : `Opção ${n}`;
@@ -77,7 +84,7 @@ export async function execute(interaction) {
 }
 
 async function createPoll(interaction, cfg) {
-  const question = interaction.options.getString("pergunta", true).trim();
+  const text = interaction.options.getString("pergunta", true).trim();
   const answers = [];
   for (let n = 1; n <= MAX_ANSWERS; n++) {
     const raw = interaction.options.getString(`opcao${n}`)?.trim();
@@ -87,7 +94,7 @@ async function createPoll(interaction, cfg) {
     if (problem) return interaction.editReply({ embeds: [errorEmbed(problem)] });
     answers.push(answer);
   }
-  if (!question || answers.length < 2) {
+  if (!text || answers.length < 2) {
     return interaction.editReply({ embeds: [errorEmbed("A enquete precisa de uma pergunta e de pelo menos 2 opções.")] });
   }
   const hours = interaction.options.getInteger("duracao") ?? DEFAULT_DURATION_HOURS;
@@ -105,7 +112,8 @@ async function createPoll(interaction, cfg) {
     });
   }
 
-  const content = [ping.content, prize && `🎁 **Prêmio:** ${prize}`].filter(Boolean).join("\n");
+  const { question, intro } = splitQuestion(text);
+  const content = [ping.content, intro, prize && `🎁 **Prêmio:** ${prize}`].filter(Boolean).join("\n");
   let message;
   try {
     message = await channel.send({
@@ -121,7 +129,7 @@ async function createPoll(interaction, cfg) {
   setPoll(message.id, {
     guildId: interaction.guildId,
     channelId: channel.id,
-    question,
+    question: text,
     native: true,
     closed: false,
     createdAt: Date.now(),
@@ -129,8 +137,12 @@ async function createPoll(interaction, cfg) {
   });
 
   return interaction.editReply({
-    embeds: [successEmbed(`Enquete publicada; ela fecha sozinha em ${durationLabel(hours)}. [Ver a enquete](${message.url})`)],
+    embeds: [successEmbed(`Enquete publicada; ela fecha sozinha em ${durationLabel(hours)}.${longNote(intro)} [Ver a enquete](${message.url})`)],
   });
+}
+
+function longNote(intro) {
+  return intro ? ` A pergunta passou de ${QUESTION_MAX_LENGTH} letras: o texto foi em cima da enquete, que pergunta "${LONG_TEXT_QUESTION}".` : "";
 }
 
 function sendErrorText(err) {

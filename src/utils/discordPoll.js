@@ -4,6 +4,10 @@
 // Limites do Discord para enquetes.
 export const MAX_ANSWERS = 10;
 export const QUESTION_MAX_LENGTH = 300;
+// O que a staff pode escrever na pergunta. Passando dos 300 do Discord, o texto inteiro vai na mensagem, logo acima da
+// enquete, e a enquete pergunta só LONG_TEXT_QUESTION. Cabe junto com o cargo e o prêmio nos 2000 de uma mensagem.
+export const QUESTION_INPUT_MAX_LENGTH = 1400;
+export const LONG_TEXT_QUESTION = "O que você acha?";
 export const ANSWER_MAX_LENGTH = 55;
 // O texto que a staff digita pode trazer um emoji na frente (um emoji do servidor ocupa uns 30 caracteres).
 export const ANSWER_INPUT_MAX_LENGTH = 100;
@@ -49,6 +53,11 @@ export function answerProblem(answer, position) {
     return `A opção ${position} tem ${answer.text.length} letras; o Discord aceita até ${ANSWER_MAX_LENGTH} por opção.`;
   }
   return null;
+}
+
+/** A pergunta da enquete e o texto que vai acima dela (intro null quando a pergunta cabe na enquete). */
+export function splitQuestion(text) {
+  return text.length <= QUESTION_MAX_LENGTH ? { question: text, intro: null } : { question: LONG_TEXT_QUESTION, intro: text };
 }
 
 export function durationLabel(hours) {
