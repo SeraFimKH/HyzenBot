@@ -10,7 +10,6 @@ export const TEXT_FIELDS = [
   { key: "termos_titulo", label: "Título do termo de uso", group: "painel", style: "Short", maxLength: 100 },
   { key: "feedback_titulo", label: "Título do log de feedback", group: "painel", style: "Short", maxLength: 100 },
   { key: "aviso_autor", label: "Autor do embed de aviso/changelog", group: "painel", style: "Short", maxLength: 100 },
-  { key: "enquete_titulo", label: "Título da enquete", group: "painel", style: "Short", maxLength: 100 },
   { key: "pix_titulo", label: "Título da cobrança Pix", group: "painel", style: "Short", maxLength: 100 },
   { key: "sugestao_panel_titulo", label: "Título do painel de sugestões", group: "painel", style: "Short", maxLength: 100 },
   { key: "sugestao_panel_desc", label: "Descrição do painel de sugestões", group: "painel", style: "Paragraph", maxLength: 500 },

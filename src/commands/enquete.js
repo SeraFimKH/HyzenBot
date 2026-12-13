@@ -1,66 +1,65 @@
-import { SlashCommandBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } from "discord.js";
+import { MessageFlags, PermissionsBitField, RESTJSONErrorCodes, SlashCommandBuilder } from "discord.js";
 import { getGuildConfig } from "../database/guildConfig.js";
-import { setPoll, getPoll, updatePoll, findLatestOpenPoll } from "../database/polls.js";
+import { setPoll, getPoll, updatePoll, findLatestOpenPoll, isPollClosed } from "../database/polls.js";
 import { isAdmin } from "../utils/permissions.js";
 import { errorEmbed, successEmbed } from "../utils/embeds.js";
-import { buildPollEmbed, NUMBER_EMOJIS } from "../utils/pollEmbed.js";
-import { getPingMention } from "../utils/announcePing.js";
+import { buildPollEmbed, buildPollButtons } from "../utils/pollEmbed.js";
+import { buildAnnouncePing } from "../utils/announcePing.js";
+import { formatPermissionList, missingPermissions } from "../utils/channelPermissions.js";
+import {
+  ANSWER_INPUT_MAX_LENGTH,
+  DEFAULT_DURATION_HOURS,
+  DURATION_CHOICES,
+  MAX_ANSWERS,
+  QUESTION_MAX_LENGTH,
+  answerProblem,
+  buildDiscordPoll,
+  durationLabel,
+  parseAnswer,
+} from "../utils/discordPoll.js";
 
-function buildPollButtons(options, closed) {
-  const rows = [];
-  for (let start = 0; start < options.length; start += 5) {
-    const row = new ActionRowBuilder();
-    options.slice(start, start + 5).forEach((opt, offset) => {
-      const i = start + offset;
-      const button = new ButtonBuilder()
-        .setCustomId(`poll_vote_${i}`)
-        .setLabel(`${i + 1}. ${opt.label}`.slice(0, 80))
-        .setStyle(ButtonStyle.Secondary)
-        .setDisabled(closed);
-      if (NUMBER_EMOJIS[i]) button.setEmoji(NUMBER_EMOJIS[i]);
-      row.addComponents(button);
-    });
-    rows.push(row);
+// /enquete criar publica uma enquete do Discord (barras, porcentagem e "Votação encerrada" do próprio Discord).
+// /enquete encerrar fecha antes do prazo — e também as enquetes antigas, de botões, que ainda estiverem abertas.
+
+const { Flags } = PermissionsBitField;
+const PRIZE_MAX_LENGTH = 500;
+const MESSAGE_GONE = new Set([RESTJSONErrorCodes.UnknownMessage, RESTJSONErrorCodes.UnknownChannel]);
+
+function buildCreateSubcommand(sub) {
+  sub
+    .setName("criar")
+    .setDescription("Publica uma enquete do Discord neste canal, com até 10 opções.")
+    .addStringOption((opt) =>
+      opt.setName("pergunta").setDescription("Pergunta da enquete").setRequired(true).setMaxLength(QUESTION_MAX_LENGTH),
+    );
+  for (let n = 1; n <= MAX_ANSWERS; n++) {
+    const description = n === 1 ? "Opção 1 (pode começar com um emoji, ex.: ✅ Gostei da ideia)" : `Opção ${n}`;
+    sub.addStringOption((opt) =>
+      opt.setName(`opcao${n}`).setDescription(description).setRequired(n <= 2).setMaxLength(ANSWER_INPUT_MAX_LENGTH),
+    );
   }
-  return rows;
+  return sub
+    .addIntegerOption((opt) =>
+      opt.setName("duracao").setDescription("Quanto tempo fica aberta (padrão: 1 dia)").setRequired(false).addChoices(...DURATION_CHOICES),
+    )
+    .addBooleanOption((opt) =>
+      opt.setName("varias_respostas").setDescription("Deixar marcar mais de uma opção (padrão: não)").setRequired(false),
+    )
+    .addStringOption((opt) =>
+      opt.setName("premio").setDescription("Prêmio para quem participar (opcional)").setRequired(false).setMaxLength(PRIZE_MAX_LENGTH),
+    );
 }
 
 export const data = new SlashCommandBuilder()
   .setName("enquete")
   .setDescription("Cria e gerencia enquetes para a comunidade (apenas administradores).")
-  .addSubcommand((sub) =>
-    sub
-      .setName("criar")
-      .setDescription("Cria uma nova enquete com até 20 opções.")
-      .addStringOption((opt) => opt.setName("pergunta").setDescription("Pergunta da enquete").setRequired(true))
-      .addStringOption((opt) => opt.setName("opcao1").setDescription("Opção 1").setRequired(true))
-      .addStringOption((opt) => opt.setName("opcao2").setDescription("Opção 2").setRequired(true))
-      .addStringOption((opt) => opt.setName("opcao3").setDescription("Opção 3").setRequired(false))
-      .addStringOption((opt) => opt.setName("opcao4").setDescription("Opção 4").setRequired(false))
-      .addStringOption((opt) => opt.setName("opcao5").setDescription("Opção 5").setRequired(false))
-      .addStringOption((opt) => opt.setName("opcao6").setDescription("Opção 6").setRequired(false))
-      .addStringOption((opt) => opt.setName("opcao7").setDescription("Opção 7").setRequired(false))
-      .addStringOption((opt) => opt.setName("opcao8").setDescription("Opção 8").setRequired(false))
-      .addStringOption((opt) => opt.setName("opcao9").setDescription("Opção 9").setRequired(false))
-      .addStringOption((opt) => opt.setName("opcao10").setDescription("Opção 10").setRequired(false))
-      .addStringOption((opt) => opt.setName("opcao11").setDescription("Opção 11").setRequired(false))
-      .addStringOption((opt) => opt.setName("opcao12").setDescription("Opção 12").setRequired(false))
-      .addStringOption((opt) => opt.setName("opcao13").setDescription("Opção 13").setRequired(false))
-      .addStringOption((opt) => opt.setName("opcao14").setDescription("Opção 14").setRequired(false))
-      .addStringOption((opt) => opt.setName("opcao15").setDescription("Opção 15").setRequired(false))
-      .addStringOption((opt) => opt.setName("opcao16").setDescription("Opção 16").setRequired(false))
-      .addStringOption((opt) => opt.setName("opcao17").setDescription("Opção 17").setRequired(false))
-      .addStringOption((opt) => opt.setName("opcao18").setDescription("Opção 18").setRequired(false))
-      .addStringOption((opt) => opt.setName("opcao19").setDescription("Opção 19").setRequired(false))
-      .addStringOption((opt) => opt.setName("opcao20").setDescription("Opção 20").setRequired(false))
-      .addStringOption((opt) => opt.setName("premio").setDescription("Prêmio para quem acertar/participar (opcional)").setRequired(false)),
-  )
+  .addSubcommand(buildCreateSubcommand)
   .addSubcommand((sub) =>
     sub
       .setName("encerrar")
-      .setDescription("Encerra uma enquete e mostra o resultado final.")
+      .setDescription("Encerra uma enquete antes do prazo.")
       .addStringOption((opt) =>
-        opt.setName("mensagem_id").setDescription("ID da mensagem da enquete (padrão: a mais recente ativa)").setRequired(false),
+        opt.setName("mensagem_id").setDescription("ID da mensagem da enquete (padrão: a mais recente aberta)").setRequired(false),
       ),
   );
 
@@ -71,70 +70,139 @@ export async function execute(interaction) {
     return interaction.reply({ embeds: [errorEmbed("Você não tem permissão para usar este comando.")], flags: MessageFlags.Ephemeral });
   }
 
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   const sub = interaction.options.getSubcommand();
+  if (sub === "criar") return createPoll(interaction, cfg);
+  if (sub === "encerrar") return closePoll(interaction);
+}
 
-  if (sub === "criar") {
-    const pergunta = interaction.options.getString("pergunta", true);
-    const premio = interaction.options.getString("premio");
-    const options = Array.from({ length: 20 }, (_, i) => i + 1)
-      .map((n) => interaction.options.getString(`opcao${n}`))
-      .filter(Boolean)
-      .map((label) => ({ label, votes: [] }));
+async function createPoll(interaction, cfg) {
+  const question = interaction.options.getString("pergunta", true).trim();
+  const answers = [];
+  for (let n = 1; n <= MAX_ANSWERS; n++) {
+    const raw = interaction.options.getString(`opcao${n}`)?.trim();
+    if (!raw) continue;
+    const answer = parseAnswer(raw);
+    const problem = answerProblem(answer, n);
+    if (problem) return interaction.editReply({ embeds: [errorEmbed(problem)] });
+    answers.push(answer);
+  }
+  if (!question || answers.length < 2) {
+    return interaction.editReply({ embeds: [errorEmbed("A enquete precisa de uma pergunta e de pelo menos 2 opções.")] });
+  }
+  const hours = interaction.options.getInteger("duracao") ?? DEFAULT_DURATION_HOURS;
+  const allowMultiselect = interaction.options.getBoolean("varias_respostas") ?? false;
+  const prize = interaction.options.getString("premio")?.trim() || null;
 
-    const poll = {
-      guildId: interaction.guildId,
-      channelId: interaction.channelId,
-      question: pergunta,
-      prize: premio || null,
-      options,
-      closed: false,
-      createdAt: Date.now(),
-    };
-
-    const message = await interaction.channel.send({
-      content: getPingMention(cfg) || undefined,
-      embeds: [buildPollEmbed(poll)],
-      components: buildPollButtons(options, false),
+  const channel = interaction.channel;
+  const ping = buildAnnouncePing(interaction.guild, cfg);
+  const needed = [Flags.ViewChannel, Flags.SendMessages, Flags.SendPolls];
+  if (ping.needsMentionEveryone) needed.push(Flags.MentionEveryone);
+  const missing = missingPermissions(channel, interaction.guild.members.me, needed);
+  if (missing.length) {
+    return interaction.editReply({
+      embeds: [errorEmbed(`O bot não consegue publicar a enquete em ${channel} (falta: ${formatPermissionList(missing)}).`)],
     });
-
-    setPoll(message.id, poll);
-
-    return interaction.reply({ embeds: [successEmbed("Enquete criada com sucesso!")], flags: MessageFlags.Ephemeral });
   }
 
-  if (sub === "encerrar") {
-    const messageId = interaction.options.getString("mensagem_id");
-    let entry;
-
-    if (messageId) {
-      const poll = getPoll(messageId);
-      entry = poll ? { messageId, poll } : null;
-    } else {
-      entry = findLatestOpenPoll(interaction.guildId);
-    }
-
-    if (!entry) {
-      return interaction.reply({ embeds: [errorEmbed("Nenhuma enquete ativa foi encontrada.")], flags: MessageFlags.Ephemeral });
-    }
-
-    if (entry.poll.closed) {
-      return interaction.reply({ embeds: [errorEmbed("Esta enquete já está encerrada.")], flags: MessageFlags.Ephemeral });
-    }
-
-    const updated = updatePoll(entry.messageId, (p) => {
-      p.closed = true;
+  const content = [ping.content, prize && `🎁 **Prêmio:** ${prize}`].filter(Boolean).join("\n");
+  let message;
+  try {
+    message = await channel.send({
+      content: content || undefined,
+      poll: buildDiscordPoll({ question, answers, hours, allowMultiselect }),
+      allowedMentions: ping.allowedMentions,
     });
-
-    const channel = await interaction.guild.channels.fetch(updated.channelId).catch(() => null);
-    if (channel) {
-      const message = await channel.messages.fetch(entry.messageId).catch(() => null);
-      if (message) {
-        await message
-          .edit({ embeds: [buildPollEmbed(updated)], components: buildPollButtons(updated.options, true) })
-          .catch(() => {});
-      }
-    }
-
-    return interaction.reply({ embeds: [successEmbed("Enquete encerrada.")], flags: MessageFlags.Ephemeral });
+  } catch (err) {
+    console.error("[enquete] O Discord recusou a enquete:", err);
+    return interaction.editReply({ embeds: [errorEmbed(sendErrorText(err))] });
   }
+
+  setPoll(message.id, {
+    guildId: interaction.guildId,
+    channelId: channel.id,
+    question,
+    native: true,
+    closed: false,
+    createdAt: Date.now(),
+    expiresAt: message.poll?.expiresTimestamp ?? Date.now() + hours * 3_600_000,
+  });
+
+  return interaction.editReply({
+    embeds: [successEmbed(`Enquete publicada; ela fecha sozinha em ${durationLabel(hours)}. [Ver a enquete](${message.url})`)],
+  });
+}
+
+function sendErrorText(err) {
+  if (err?.code === RESTJSONErrorCodes.MissingPermissions) {
+    return "O bot não tem permissão para criar enquetes neste canal (**Criar enquetes**).";
+  }
+  if (err?.code === RESTJSONErrorCodes.InvalidFormBodyOrContentType) {
+    return /emoji/i.test(err.message)
+      ? "O Discord não aceitou um dos emojis das opções. Use emojis comuns ou do próprio servidor."
+      : "O Discord recusou a enquete. Confira a pergunta e as opções.";
+  }
+  return "Não consegui publicar a enquete agora. Tente de novo em instantes.";
+}
+
+async function closePoll(interaction) {
+  const messageId = interaction.options.getString("mensagem_id")?.trim();
+  const poll = messageId ? getPoll(messageId) : null;
+  const entry = messageId ? (poll ? { messageId, poll } : null) : findLatestOpenPoll(interaction.guildId);
+
+  if (!entry || entry.poll.guildId !== interaction.guildId) {
+    return interaction.editReply({ embeds: [errorEmbed("Nenhuma enquete aberta foi encontrada.")] });
+  }
+  if (isPollClosed(entry.poll)) {
+    return interaction.editReply({ embeds: [errorEmbed("Esta enquete já está encerrada.")] });
+  }
+
+  const found = await fetchPollMessage(interaction.client, entry);
+  return entry.poll.native ? closeDiscordPoll(interaction, entry, found) : closeButtonPoll(interaction, entry, found);
+}
+
+// { message } quando achou; gone: a mensagem ou o canal foram apagados (não adianta tentar de novo).
+async function fetchPollMessage(client, entry) {
+  try {
+    const channel = await client.channels.fetch(entry.poll.channelId);
+    return { message: await channel.messages.fetch(entry.messageId), gone: false };
+  } catch (err) {
+    return { message: null, gone: MESSAGE_GONE.has(err?.code) };
+  }
+}
+
+async function closeDiscordPoll(interaction, entry, { message, gone }) {
+  const markClosed = () => updatePoll(entry.messageId, (p) => {
+    p.closed = true;
+  });
+
+  if (!message) {
+    if (gone) markClosed();
+    const text = gone ? "A mensagem dessa enquete foi apagada." : "Não consegui achar a enquete agora. Tente de novo em instantes.";
+    return interaction.editReply({ embeds: [errorEmbed(text)] });
+  }
+  const { poll } = message;
+  if (!poll || poll.resultsFinalized || (poll.expiresTimestamp !== null && poll.expiresTimestamp <= Date.now())) {
+    markClosed();
+    return interaction.editReply({ embeds: [errorEmbed("Esta enquete já está encerrada.")] });
+  }
+
+  try {
+    await poll.end();
+  } catch (err) {
+    console.error("[enquete] Falha ao encerrar a enquete:", err);
+    return interaction.editReply({ embeds: [errorEmbed("Não consegui encerrar a enquete agora. Tente de novo em instantes.")] });
+  }
+  markClosed();
+  return interaction.editReply({ embeds: [successEmbed(`Enquete encerrada; o Discord mostra o resultado final no canal. [Ver a enquete](${message.url})`)] });
+}
+
+async function closeButtonPoll(interaction, entry, { message }) {
+  const updated = updatePoll(entry.messageId, (p) => {
+    p.closed = true;
+  });
+  if (message) {
+    await message.edit({ embeds: [buildPollEmbed(updated)], components: buildPollButtons(updated.options, true) }).catch(() => {});
+  }
+  return interaction.editReply({ embeds: [successEmbed("Enquete encerrada.")] });
 }

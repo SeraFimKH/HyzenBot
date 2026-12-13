@@ -1,6 +1,10 @@
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle } from "discord.js";
 import { baseEmbed } from "./embeds.js";
 import { getGuildConfig } from "../database/guildConfig.js";
 import { getText } from "./textDefaults.js";
+
+// As enquetes antigas, de botões. As novas são enquetes do Discord (utils/discordPoll.js); estas continuam aqui para
+// as que já estavam abertas poderem receber votos e ser encerradas.
 
 const BAR_LENGTH = 14;
 export const NUMBER_EMOJIS = ["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣", "🔟"];
@@ -39,4 +43,23 @@ export function buildPollEmbed(poll) {
   );
 
   return embed;
+}
+
+export function buildPollButtons(options, closed) {
+  const rows = [];
+  for (let start = 0; start < options.length; start += 5) {
+    const row = new ActionRowBuilder();
+    options.slice(start, start + 5).forEach((opt, offset) => {
+      const i = start + offset;
+      const button = new ButtonBuilder()
+        .setCustomId(`poll_vote_${i}`)
+        .setLabel(`${i + 1}. ${opt.label}`.slice(0, 80))
+        .setStyle(ButtonStyle.Secondary)
+        .setDisabled(closed);
+      if (NUMBER_EMOJIS[i]) button.setEmoji(NUMBER_EMOJIS[i]);
+      row.addComponents(button);
+    });
+    rows.push(row);
+  }
+  return rows;
 }

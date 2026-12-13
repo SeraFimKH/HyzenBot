@@ -19,11 +19,16 @@ export function updatePoll(messageId, mutator) {
   return poll;
 }
 
+// Encerrada pela equipe ou, na enquete do Discord, pelo fim do prazo (o Discord fecha sozinho, sem avisar o bot).
+export function isPollClosed(poll) {
+  return poll.closed || (poll.expiresAt != null && poll.expiresAt <= Date.now());
+}
+
 export function findLatestOpenPoll(guildId) {
   const all = store.all();
   let latest = null;
   for (const [messageId, poll] of Object.entries(all)) {
-    if (poll.guildId !== guildId || poll.closed) continue;
+    if (poll.guildId !== guildId || isPollClosed(poll)) continue;
     if (!latest || poll.createdAt > latest.poll.createdAt) {
       latest = { messageId, poll };
     }
