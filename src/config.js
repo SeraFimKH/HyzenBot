@@ -1,10 +1,13 @@
 import dotenv from "dotenv";
+import { keepHandAddedSettings } from "./utils/envLocal.js";
 
 // .env is written again from the panel's variables on every reinstall (pterodactyl/egg-hyzenbot.json), so a setting
 // that isn't one of them (CLAN_DISCORD_TOKEN) goes in .env.local, which the reinstall leaves alone. .env wins on a
-// name that is in both.
+// name that is in both. A setting added to .env by hand is copied to .env.local on start (keepHandAddedSettings).
+const panelKeys = new Set(Object.keys(process.env));
 dotenv.config();
 dotenv.config({ path: ".env.local" });
+keepHandAddedSettings(panelKeys);
 
 const required = ["DISCORD_TOKEN", "DISCORD_CLIENT_ID"];
 for (const key of required) {

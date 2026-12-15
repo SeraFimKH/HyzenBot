@@ -1,14 +1,12 @@
-import { ChannelType, MessageFlags, PermissionFlagsBits, SlashCommandBuilder } from "discord.js";
+import { MessageFlags, PermissionFlagsBits, SlashCommandBuilder } from "discord.js";
 import { baseEmbed, errorEmbed, successEmbed } from "../../utils/embeds.js";
 import { findGuildByDiscordServer } from "../../database/clanGuilds.js";
 import { setNoticeChannel } from "../../database/clanNotices.js";
 import { guildTitle } from "../guildView.js";
-import { NOTICE_PERMISSIONS } from "../noticeChannel.js";
+import { TEXT_CHANNELS, pickPostableChannel } from "../channelPick.js";
 
 // /avisos [canal]: picks the channel where the Hyzen staff's notices to the guild arrive (when it breaks the server's
 // rules). Without a channel, the one it was used in. Only for who manages the Discord server.
-
-const TEXT_CHANNELS = [ChannelType.GuildText, ChannelType.GuildAnnouncement];
 
 export const data = new SlashCommandBuilder()
   .setName("avisos")
@@ -32,16 +30,8 @@ export async function execute(interaction) {
     });
   }
 
-  const channelId = interaction.options.getChannel("canal")?.id ?? interaction.channelId;
-  const channel = await interaction.guild.channels.fetch(channelId).catch(() => null);
-  if (!channel || !TEXT_CHANNELS.includes(channel.type)) {
-    return interaction.editReply({ embeds: [errorEmbed("Escolha um canal de texto para os avisos.")] });
-  }
-  if (!channel.permissionsFor(interaction.guild.members.me)?.has(NOTICE_PERMISSIONS)) {
-    return interaction.editReply({
-      embeds: [errorEmbed(`Não consigo escrever em ${channel}. Libere para o Hyzen Clan: **Ver canal**, **Enviar mensagens** e **Inserir links**.`)],
-    });
-  }
+  const { channel, error } = await pickPostableChannel(interaction, "os avisos");
+  if (error) return interaction.editReply({ embeds: [error] });
   if (!(await setNoticeChannel(interaction.guildId, channel.id, channel.name))) {
     return interaction.editReply({ embeds: [errorEmbed("Não deu para salvar agora. Tente de novo daqui a pouco.")] });
   }

@@ -4,23 +4,26 @@ import { commandJson } from "../handlers/loadCommands.js";
 import * as stats from "./commands/stats.js";
 import * as guilda from "./commands/guilda.js";
 import * as avisos from "./commands/avisos.js";
+import * as anuncios from "./commands/anuncios.js";
 import { handleInteraction } from "./interactions.js";
 import { startServerSweep } from "./serverSweep.js";
 import { startNoticeDelivery } from "./noticeDelivery.js";
+import { startAnnouncementDelivery } from "./announcementDelivery.js";
 import { startNoticeReminder } from "./noticeReminder.js";
 import { welcome } from "./welcome.js";
 
 // Hyzen Clan: the guilds' bot. A second Discord app with its own token (CLAN_DISCORD_TOKEN), which a guild's owner (or
 // its Leaders, when the owner allows) adds to the guild's own Discord server from the guild's page on the site, once the
 // staff approved the guild's request (HyzenWeb GuildDiscordController, table hyzen_web_guild_discord; the answer reaches
-// whoever asked through botRequestReplies). It has /stats, /guilda and /avisos (the channel for the staff's
-// notices), delivers those notices (noticeDelivery), reminds the owner while there's no notice channel (noticeReminder)
-// and stays only in servers tied to a guild (serverSweep).
+// whoever asked through botRequestReplies). It has /stats, /guilda, /avisos (the channel for the staff's notices) and
+// /anuncios (the channel for the staff's announcements to every guild), delivers both (noticeDelivery,
+// announcementDelivery), reminds the owner while there's no notice channel (noticeReminder) and stays only in servers
+// tied to a guild (serverSweep).
 // It runs in this same process with its own client, apart from the Hyzen Network bot (mainClient, which also tries the
 // private messages the clan bot can't send): without the token it doesn't start, and if it fails to log in the main bot
 // carries on.
 
-const COMMANDS = [stats, guilda, avisos];
+const COMMANDS = [stats, guilda, avisos, anuncios];
 
 export async function startClanBot(mainClient) {
   if (!config.clan.token) {
@@ -36,6 +39,7 @@ export async function startClanBot(mainClient) {
     await registerCommands(ready).catch((err) => console.error("[clan] Falha ao registrar os comandos:", err.message));
     startServerSweep(ready);
     startNoticeDelivery(ready, mainClient);
+    startAnnouncementDelivery(ready);
     startNoticeReminder(ready, mainClient);
   });
   client.on(Events.InteractionCreate, (interaction) => {

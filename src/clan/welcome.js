@@ -5,7 +5,8 @@ import { NOTICE_PERMISSIONS } from "./noticeChannel.js";
 
 // When the bot joins a server: once the site has tied it to a guild (when Discord sends the person back, a few seconds
 // after), a hello in the server's system channel saying whose server it is, what the bot does and that the guild needs a
-// notice channel (/avisos) for the staff's notices; noticeReminder keeps asking the owner until it has one. A server
+// notice channel (/avisos) for the staff's notices, and where the announcements to every guild go (/anuncios);
+// noticeReminder keeps asking the owner until it has a notice channel. A server
 // nobody tied gets nothing; serverSweep leaves it.
 
 const WAIT_MS = 20_000;
@@ -26,6 +27,7 @@ export async function welcome(guild) {
         "**/guilda**: a guilda, os cargos e quem está online agora.",
         "",
         "**Importante: escolha o canal de avisos com /avisos.** Se a guilda sair das regras do servidor, a equipe do Hyzen avisa por ele. Enquanto não tiver, o aviso vai no privado do dono.",
+        "**/anuncios**: o canal dos anúncios do Hyzen para as guildas (novidades, eventos, atualizações). Sem ele, os anúncios chegam no canal de avisos.",
       ].join("\n"),
     );
   await channel.send({ embeds: [embed], components: [guildButtons(clan)] });
