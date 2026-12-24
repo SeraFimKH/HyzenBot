@@ -15,6 +15,7 @@ export const CHANNEL_LABELS = {
   muteLog: "🔇 Canal de logs de mute",
   warnLog: "⚠️ Canal de logs de advertência",
   reportLog: "🚩 Canal de denúncias",
+  anticheatLog: "🛡️ Canal do anticheat (suspeitos)",
   winLog: "🏆 Canal de logs de vitória",
   status: "📊 Canal do painel de status",
   sugestoes: "💡 Canal de sugestões",

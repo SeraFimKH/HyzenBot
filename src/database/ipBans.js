@@ -16,7 +16,7 @@ export async function findIpBansAfter(afterId, { settleSeconds, staleHours, limi
             created_at < now() - make_interval(hours => $3) AS stale
      FROM hyzen_ip_bans
      WHERE id > $1
-     ORDER BY id
+     ORDER BY hyzen_ip_bans.id
      LIMIT $4`,
     [afterId, settleSeconds, staleHours, limit],
   );

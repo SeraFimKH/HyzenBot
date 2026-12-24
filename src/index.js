@@ -8,6 +8,7 @@ import { startExpirySweep } from "./services/expirySweep.js";
 import { startPunishmentFeed } from "./services/punishmentFeed.js";
 import { startReportFeed } from "./services/reportFeed.js";
 import { startProofFeed } from "./services/punishmentProofs.js";
+import { startAnticheatFeed } from "./services/anticheatFeed.js";
 import { startAffiliatePayouts } from "./services/affiliatePayouts.js";
 import { startAffiliateWithdrawals } from "./services/affiliateWithdrawals.js";
 import { startClanBot } from "./clan/index.js";
@@ -43,6 +44,7 @@ startExpirySweep(client);
 startPunishmentFeed(client);
 startReportFeed(client);
 startProofFeed(client);
+startAnticheatFeed(client);
 startAffiliateWithdrawals(client);
 startAffiliatePayouts(client);
 

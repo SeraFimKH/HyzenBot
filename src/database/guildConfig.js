@@ -66,6 +66,8 @@ function defaultConfig() {
       muteLog: null,
       warnLog: null,
       reportLog: null,
+      // Where the anticheat's suspects show (services/anticheatFeed.js).
+      anticheatLog: null,
       winLog: null,
       status: null,
       sugestoes: null,

@@ -30,7 +30,7 @@ export async function findGameReportsAfter(afterId, { settleSeconds, staleHours,
             created_at < now() - make_interval(hours => $3) AS stale
      FROM hyzen_reports
      WHERE id > $1
-     ORDER BY id
+     ORDER BY hyzen_reports.id
      LIMIT $4`,
     [afterId, settleSeconds, staleHours, limit],
   );
@@ -51,7 +51,7 @@ export async function findWebReportsAfter(afterId, { settleSeconds, staleHours, 
             created_at AT TIME ZONE 'UTC' < now() - make_interval(hours => $3) AS stale
      FROM hyzen_web_reports
      WHERE id > $1
-     ORDER BY id
+     ORDER BY hyzen_web_reports.id
      LIMIT $4`,
     [afterId, settleSeconds, staleHours, limit],
     { rows: [] },

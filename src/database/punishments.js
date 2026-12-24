@@ -134,7 +134,7 @@ export async function findPunishmentsAfter(afterId, { settleSeconds, staleHours,
             created_at < now() - make_interval(hours => $3) AS stale
      FROM hyzen_punishments
      WHERE id > $1
-     ORDER BY id
+     ORDER BY hyzen_punishments.id
      LIMIT $4`,
     [afterId, settleSeconds, staleHours, limit],
   );
