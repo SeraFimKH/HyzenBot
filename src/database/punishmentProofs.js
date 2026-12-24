@@ -5,18 +5,30 @@ import { DISCORD_ORIGIN } from "./punishments.js";
 // hyzen_web_punishment_proofs — HyzenWeb's own migration: a video or image kept on the site, opened by its token, or a
 // link. Its timestamps are UTC without a zone, as Laravel writes them. Read by services/punishmentProofs.js.
 // The table only exists once the site has migrated: until then there are no proofs, and no ban is called late
-// (without the table the bot can't tell a proven ban from one that isn't).
+// (without the table the bot can't tell a proven ban from one that isn't). A proof edited on the site carries when and
+// by whom (edited_at, edited_by): those columns come with a later migration, and until it runs nothing was edited.
 
 const UNDEFINED_TABLE = "42P01";
+const UNDEFINED_COLUMN = "42703";
 
-async function webQuery(sql, params, fallback) {
+async function webQuery(sql, params, fallback, missing = [UNDEFINED_TABLE]) {
   try {
     return await pool.query(sql, params);
   } catch (err) {
-    if (err.code === UNDEFINED_TABLE) return fallback;
+    if (missing.includes(err.code)) return fallback;
     throw err;
   }
 }
+
+// What the edits' queries read through: no edit columns yet is the same as no edit.
+function editQuery(sql, params, fallback) {
+  return webQuery(sql, params, fallback, [UNDEFINED_TABLE, UNDEFINED_COLUMN]);
+}
+
+// A proof and its punishment, as the announcements need them.
+const PROOF_COLUMNS = `f.id::text AS id, f.punishment_id::text AS punishment_id, f.evidence_type, f.evidence_size, f.evidence_link,
+            f.note, f.token, f.posted_by, f.created_at AT TIME ZONE 'UTC' AS created_at,
+            p.player_id, p.type, p.reason, p.staff_id, p.server, p.created_at AS punished_at`;
 
 // The same rule as the site's PunishmentProofService::asksForProof: a ban, not lifted, given by a person — a staff
 // member in the game or on the site, or someone with the bot's /ban (no staff id when their Discord isn't linked).
@@ -32,9 +44,7 @@ export async function latestProofId() {
 // to still announce.
 export async function findProofsAfter(afterId, { settleSeconds, staleHours, limit }) {
   const result = await webQuery(
-    `SELECT f.id::text AS id, f.punishment_id::text AS punishment_id, f.evidence_type, f.evidence_size, f.evidence_link,
-            f.note, f.token, f.posted_by, f.created_at AT TIME ZONE 'UTC' AS created_at,
-            p.player_id, p.type, p.reason, p.staff_id, p.server, p.created_at AS punished_at,
+    `SELECT ${PROOF_COLUMNS},
             f.created_at AT TIME ZONE 'UTC' <= now() - make_interval(secs => $2) AS settled,
             f.created_at AT TIME ZONE 'UTC' < now() - make_interval(hours => $3) AS stale
      FROM hyzen_web_punishment_proofs f
@@ -43,6 +53,25 @@ export async function findProofsAfter(afterId, { settleSeconds, staleHours, limi
      ORDER BY f.id
      LIMIT $4`,
     [afterId, settleSeconds, staleHours, limit],
+    { rows: [] },
+  );
+  return result.rows;
+}
+
+// Proofs edited after `after` ({ at: the edit's time as the site wrote it, id: the proof's }), oldest edit first, with
+// their punishment and the edit: `edited_key` is the edit's time in that same form (the next `after`), `edited_at` the
+// same as a date. `settled` as in findProofsAfter. None while the site hasn't migrated.
+export async function findProofEditsAfter(after, { settleSeconds, limit }) {
+  const result = await editQuery(
+    `SELECT ${PROOF_COLUMNS},
+            f.edited_by, f.edited_at::text AS edited_key, f.edited_at AT TIME ZONE 'UTC' AS edited_at,
+            f.edited_at AT TIME ZONE 'UTC' <= now() - make_interval(secs => $3) AS settled
+     FROM hyzen_web_punishment_proofs f
+     JOIN hyzen_punishments p ON p.id = f.punishment_id
+     WHERE f.edited_at IS NOT NULL AND (f.edited_at, f.id) > ($1::timestamp, $2::bigint)
+     ORDER BY f.edited_at, f.id
+     LIMIT $4`,
+    [after.at, after.id, settleSeconds, limit],
     { rows: [] },
   );
   return result.rows;
