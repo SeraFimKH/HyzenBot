@@ -77,7 +77,7 @@ function joinMessage(join) {
     .setTitle(`🚨 Suspeito entrou · ${join.name}`)
     .setDescription(`**${name}** acabou de entrar no servidor.`)
     .addFields(
-      { name: "Motivo", value: escapeMarkdown(join.reason).slice(0, 1024) },
+      { name: "Motivo", value: fieldText(escapeMarkdown(join.reason)) },
       {
         name: "Marcado por",
         value: `${join.marked_by_name ? escapeMarkdown(join.marked_by_name) : "equipe"} · ${discordTimestamp(join.marked_at, "R")}`,
@@ -110,4 +110,10 @@ function deviceText(join) {
   if (join.game_version) parts.push(`versão ${join.game_version}`);
   if (join.city || join.region || join.country) parts.push(place(join.city, join.region, join.country));
   return escapeMarkdown(parts.join(" · ")).slice(0, 1024);
+}
+
+// The site keeps a reason to 1024 characters, what a field holds; the escaping can push it past that.
+function fieldText(text) {
+  // A cut right after an escaping backslash would leave it hanging before the "…".
+  return text.length > 1024 ? `${text.slice(0, 1023).replace(/\\+$/, "")}…` : text;
 }
