@@ -9,6 +9,7 @@ import { startPunishmentFeed } from "./services/punishmentFeed.js";
 import { startReportFeed } from "./services/reportFeed.js";
 import { startProofFeed } from "./services/punishmentProofs.js";
 import { startAnticheatFeed } from "./services/anticheatFeed.js";
+import { startSuspectJoinFeed } from "./services/suspectJoinFeed.js";
 import { startAffiliatePayouts } from "./services/affiliatePayouts.js";
 import { startAffiliateWithdrawals } from "./services/affiliateWithdrawals.js";
 import { startClanBot } from "./clan/index.js";
@@ -45,6 +46,7 @@ startPunishmentFeed(client);
 startReportFeed(client);
 startProofFeed(client);
 startAnticheatFeed(client);
+startSuspectJoinFeed(client);
 startAffiliateWithdrawals(client);
 startAffiliatePayouts(client);
 

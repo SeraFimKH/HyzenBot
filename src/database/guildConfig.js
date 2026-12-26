@@ -68,6 +68,8 @@ function defaultConfig() {
       reportLog: null,
       // Where the anticheat's suspects show (services/anticheatFeed.js).
       anticheatLog: null,
+      // Where the players marked as suspects on the site show each time they enter (services/suspectJoinFeed.js).
+      suspectJoinLog: null,
       winLog: null,
       status: null,
       sugestoes: null,
