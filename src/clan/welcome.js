@@ -24,6 +24,7 @@ export async function welcome(guild) {
         `Este servidor agora é da guilda **${guildTitle(clan)}**.`,
         "",
         "**/stats**: as estatísticas de um jogador (ou as suas, depois de vincular a conta com /verificar no jogo).",
+        "**/skin**: a skin de um jogador, com o arquivo para baixar.",
         "**/guilda**: a guilda, os cargos e quem está online agora.",
         "",
         "**Importante: escolha o canal de avisos com /avisos.** Se a guilda sair das regras do servidor, a equipe do Hyzen avisa por ele. Enquanto não tiver, o aviso vai no privado do dono.",

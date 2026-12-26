@@ -2,6 +2,7 @@ import { Client, Events, GatewayIntentBits, REST, Routes } from "discord.js";
 import { config } from "../config.js";
 import { commandJson } from "../handlers/loadCommands.js";
 import * as stats from "./commands/stats.js";
+import * as skin from "./commands/skin.js";
 import * as guilda from "./commands/guilda.js";
 import * as avisos from "./commands/avisos.js";
 import * as anuncios from "./commands/anuncios.js";
@@ -15,7 +16,7 @@ import { welcome } from "./welcome.js";
 // Hyzen Clan: the guilds' bot. A second Discord app with its own token (CLAN_DISCORD_TOKEN), which a guild's owner (or
 // its Leaders, when the owner allows) adds to the guild's own Discord server from the guild's page on the site, once the
 // staff approved the guild's request (HyzenWeb GuildDiscordController, table hyzen_web_guild_discord; the answer reaches
-// whoever asked through botRequestReplies). It has /stats, /guilda, /avisos (the channel for the staff's notices) and
+// whoever asked through botRequestReplies). It has /stats, /skin, /guilda, /avisos (the channel for the staff's notices) and
 // /anuncios (the channel for the staff's announcements to every guild), delivers both (noticeDelivery,
 // announcementDelivery), reminds the owner while there's no notice channel (noticeReminder) and stays only in servers
 // tied to a guild (serverSweep).
@@ -23,7 +24,7 @@ import { welcome } from "./welcome.js";
 // private messages the clan bot can't send): without the token it doesn't start, and if it fails to log in the main bot
 // carries on.
 
-const COMMANDS = [stats, guilda, avisos, anuncios];
+const COMMANDS = [stats, skin, guilda, avisos, anuncios];
 
 export async function startClanBot(mainClient) {
   if (!config.clan.token) {
