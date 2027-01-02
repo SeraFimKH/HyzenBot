@@ -64,6 +64,7 @@ const CHANNEL_TIPO_LABELS = {
   reportLog: "🚩 Canal de Denúncias",
   anticheatLog: "🛡️ Canal do Anticheat",
   suspectJoinLog: "🚨 Canal Suspeito entrou",
+  ddosLog: "🌩️ Canal de Ataques (DDoS)",
   winLog: "🏆 Canal de Logs de Vitória",
   status: "📊 Canal do Painel de Status",
   sugestoes: "💡 Canal de Sugestões",

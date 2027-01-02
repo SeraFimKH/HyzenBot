@@ -70,6 +70,8 @@ function defaultConfig() {
       anticheatLog: null,
       // Where the players marked as suspects on the site show each time they enter (services/suspectJoinFeed.js).
       suspectJoinLog: null,
+      // Where the attacks on the machine show (services/machineAttackFeed.js).
+      ddosLog: null,
       winLog: null,
       status: null,
       sugestoes: null,

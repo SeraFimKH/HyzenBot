@@ -1,5 +1,6 @@
 import { SlashCommandBuilder, ChannelType, MessageFlags } from "discord.js";
-import { getGuildConfig, updateGuildConfig } from "../database/guildConfig.js";
+import { getGuildConfig, updateGuildConfig } from "../database/guildConfig.js";
+
 import { betaRoleProblem, setBetaRole } from "../services/betaRole.js";
 import { isAdmin } from "../utils/permissions.js";
 import { errorEmbed, successEmbed } from "../utils/embeds.js";
@@ -49,6 +50,7 @@ export const data = new SlashCommandBuilder()
             { name: "Denúncias (jogo e site)", value: "reportLog" },
             { name: "Anticheat (suspeitos)", value: "anticheatLog" },
             { name: "Suspeito entrou", value: "suspectJoinLog" },
+            { name: "Ataques (DDoS)", value: "ddosLog" },
             { name: "Logs de Vitória", value: "winLog" },
             { name: "Painel de Status do Servidor", value: "status" },
             { name: "Sugestões", value: "sugestoes" },

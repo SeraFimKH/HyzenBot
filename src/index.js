@@ -10,6 +10,7 @@ import { startReportFeed } from "./services/reportFeed.js";
 import { startProofFeed } from "./services/punishmentProofs.js";
 import { startAnticheatFeed } from "./services/anticheatFeed.js";
 import { startSuspectJoinFeed } from "./services/suspectJoinFeed.js";
+import { startMachineAttackFeed } from "./services/machineAttackFeed.js";
 import { startAffiliatePayouts } from "./services/affiliatePayouts.js";
 import { startAffiliateWithdrawals } from "./services/affiliateWithdrawals.js";
 import { startClanBot } from "./clan/index.js";
@@ -47,6 +48,7 @@ startReportFeed(client);
 startProofFeed(client);
 startAnticheatFeed(client);
 startSuspectJoinFeed(client);
+startMachineAttackFeed(client);
 startAffiliateWithdrawals(client);
 startAffiliatePayouts(client);
 
